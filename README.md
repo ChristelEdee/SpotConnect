@@ -11,4 +11,7 @@ How to install and launch your application. These should include instructions fo
 - (by Sprint 1): Screenshots from each of the main screens of your application.
 
 ## Team members
-List each person's name and email address.
+- Makan Homayoun makan.h07@gmail.com
+- Léa-Maude Montpetit leamaude.montpetit.dev@gmail.com
+- Abdul Raja rajaabdul006@gmail.com
+- Christel Edee christeledee2710@gmail.com
