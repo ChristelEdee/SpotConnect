@@ -1,42 +1,39 @@
-name: Gradle Build
+name: Gradle Build Verification
 
 on:
   pull_request:
     branches:
       - main
-    types:
-      - closed
 
 jobs:
-  build-release:
-    name: Build Release Artifacts
-    if: github.event.pull_request.merged == true
+  verify-build:
+    name: Build Verification
     runs-on: ubuntu-latest
 
     steps:
+      # Step 1: Checkout repository
+      # Reference: Workflow file syntax (https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions)
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Step 2: Set up JDK
+      # Reference: Choosing the right JDK (https://developer.android.com/build/jdks)
+      # Reference: Android GitHub Actions Setup (https://medium.com/coletiv-stories/android-github-actions-setup-21ba37cf5e41)
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
+      # Step 3: Configure Gradle build environment and caching
+      # Reference: GitHub Actions and Gradle (https://docs.gradle.org/current/userguide/github-actions.html)
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
 
       - name: Make Gradle Wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Build Release APK & Bundle
-        run: ./gradlew assembleRelease bundleRelease
-
-      - name: Upload Release Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-artifacts
-          path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/bundle/release/*.aab
-          if-no-files-found: error
+      # Step 4: Attempt to build the app
+      # Reference: Understanding Android build system (https://developer.android.com/build)
+      - name: Build App
+        run: ./gradlew assembleDebug
