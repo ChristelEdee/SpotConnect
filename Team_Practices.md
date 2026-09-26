@@ -40,5 +40,11 @@ This sprint I'll write our Team Practices document, keep track of what everyone 
 
 ### Léa-Maude
 
+This sprint, I created the dummy log in screen that is going to be used to test the build scripts of the 
+application. I also created and added to the README file to meet the sprint 1 requirements. For this 
+milestone as well as the ones that are going to follow, I will be finishing my tasks on time and reaching out
+in the group chat for any questions that might arise.
+
 ### Christel
 
+For this sprint (as well as the ones afterwards), I will make sure to accomplish any task that is assigned to me in a timely manner. I will also make sure to be as communicative as possible with my teammates by asking for help when needed, and being available to help others if I can. I will do my best to reply to my teammates’ messages within a maximum of four hours so that we can avoid unnecessary delays. Additionally, I will participate in team discussions, sharing my ideas and feedback (if I have any).
