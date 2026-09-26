@@ -1,4 +1,4 @@
-# PROJECT NAME
+# SpotConnect
 
 ## Goal
 A location-based networking application (social media) that allows users to discover and connect with other users that are physically nearby. 
