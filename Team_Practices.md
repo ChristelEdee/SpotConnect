@@ -1,0 +1,44 @@
+# Milestone 2a: Team Practices
+
+**Members:** Makan, Abdul, Léa-Maude, Christel **Sprint:** Milestone 2a (Sprint 1)
+
+## 1. Team Decision-Making Framework
+
+When a decision needs to be made, we'll discuss it among ourselves and share it with one another in the Teams chat. If we can't agree, we'll go with the majority.
+
+## 2. Team Roles & Role Rotation Plan
+
+
+Every member also reviews pull requests and contributes to the shared tasks of the sprint. Roles are extra responsibilities, not the only thing each person works on.
+
+### Rotation plan
+
+Roles rotate at the start of each sprint/milestone so every member holds every role once over the semester.
+
+
+## 3. Team Norms
+
+1. We use the teams chat for everything project-related and try to reply within the same day.
+
+2. If you're stuck or going to miss a deadline, tell the team early.
+
+3. Everyone does their part and finishes it by the date we agreed on.
+
+4. We create branches for features once we've agreed on them.
+
+5. We give feedback respectfully.
+
+6. If we disagree, we talk it out instead of letting it slide.
+
+## 4. Commitment Statements
+
+### Makan
+
+This sprint I'll write our Team Practices document, keep track of what everyone is working on, and make sure our deliverables are submitted on Lea on time. I'll also finish my own tasks on time and speak up early in the group chat if I'm stuck or falling behind.
+
+### Abdul
+
+### Léa-Maude
+
+### Christel
+
