@@ -1,4 +1,4 @@
-package com.example.emptyactivity
+package com.example.spotconnect_appdevii
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,7 +14,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,7 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.emptyactivity.ui.theme.EmptyActivityTheme
+import com.example.spotconnect_appdevii.ui.theme.EmptyActivityTheme
 
 // Spacer & TextField Components : AI Guidance
 // Functionality has not been added to the screen. This is only the UI.

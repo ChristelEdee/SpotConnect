@@ -1,4 +1,4 @@
-package com.example.emptyactivity.ui.theme
+package com.example.spotconnect_appdevii.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

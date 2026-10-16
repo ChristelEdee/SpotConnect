@@ -1,4 +1,4 @@
-package com.example.emptyactivity.ui.theme
+package com.example.spotconnect_appdevii.ui.theme
 
 import android.app.Activity
 import android.os.Build
