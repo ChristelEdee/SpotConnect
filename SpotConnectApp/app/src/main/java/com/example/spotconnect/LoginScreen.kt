@@ -1,4 +1,4 @@
-package com.example.emptyactivity
+package com.example.spotconnect
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -30,7 +30,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.emptyactivity.ui.theme.EmptyActivityTheme
+import com.example.spotconnect.ui.theme.SpotConnectTheme
 
 // Spacer & TextField Components : AI Guidance
 // Functionality has not been added to the screen. This is only the UI.
@@ -39,7 +39,7 @@ class LoginActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            EmptyActivityTheme {
+            SpotConnectTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -112,7 +112,7 @@ fun LoginScreen(modifier: Modifier = Modifier) {
 @Preview(showBackground = true)
 @Composable
 fun LoginScreenPreview() {
-    EmptyActivityTheme {
+    SpotConnectTheme {
         LoginScreen()
     }
 }
