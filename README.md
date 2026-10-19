@@ -1,14 +1,19 @@
-# PROJECT NAME
+# SpotConnect
 
 ## Goal
-A brief description of your application. Should answer, as concisely as you can: what is it? what is its purpose?
+A location-based networking application (social media) that allows users to discover and connect with other users that are physically nearby. 
+These connections could be done while running, working out, or going out, for example.
 
 ## Quick-start
-How to install and launch your application. These should include instructions for:
-- (by Sprint 1) building and running your release from source code (i.e. your github repo)
+1. Clone the following repository: https://github.com/Kube-slide/5A6-group-project.git
+2. Open it in Android Studio & wait for the project to build.
+3. It should be ready to run!
 
 ## Screenshots of application
-- (by Sprint 1): Screenshots from each of the main screens of your application.
+<img width="300" height="642" alt="image" src="https://github.com/user-attachments/assets/bb5fe13d-4f4c-4483-9879-6c46a12260ad" />
 
 ## Team members
-List each person's name and email address.
+- Makan Homayoun makan.h07@gmail.com
+- Léa-Maude Montpetit leamaude.montpetit.dev@gmail.com
+- Abdul Raja rajaabdul006@gmail.com
+- Christel Edee christeledee2710@gmail.com
