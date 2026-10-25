@@ -1,0 +1,179 @@
+package com.example.spotconnect.screens
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.spotconnect.ui.theme.SpotConnectTheme
+
+@Composable
+fun LogInScreen(modifier: Modifier = Modifier) {
+
+    var username by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+
+    LogInScreen(username, password, setUsername = {username = it}, setPassword = {password = it},
+        onLogin = { //TODO
+        })
+}
+
+@Composable
+fun LogInScreen(
+    username: String,
+    password: String,
+    setUsername: (String) -> Unit,
+    setPassword: (String) -> Unit,
+    onLogin: () -> Unit,
+)
+{
+    Column(
+        modifier = Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xE4D1E7CE), Color(0xFFACDCAC))))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Header()
+
+        UsernameField(username, setUsername)
+        PasswordField(password, setPassword)
+        LogInButton(username, password, onLogin)
+        SignUpOption()
+    }
+}
+
+@Composable
+fun Header(){
+
+    Column{
+        Text(text = "Welcome to", style = MaterialTheme.typography.displayLarge,
+            fontSize = 55.sp,
+            color = MaterialTheme.colorScheme.scrim, fontWeight = FontWeight.Bold)
+
+        Text(text = "SpotConnect!", style = MaterialTheme.typography.displayLarge,
+            fontSize = 55.sp,
+            color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+
+    }
+
+    Spacer(modifier = Modifier
+        .height(60.dp)
+        .width(60.dp))
+}
+
+@Composable
+fun UsernameField(username: String, setUsername: (String) -> Unit){
+
+    TextField(
+        value = username,
+        onValueChange = setUsername,
+        placeholder = {Text(text = "enter username...", fontSize = 30.sp)},
+        textStyle = TextStyle(fontSize = 30.sp),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().border(1.dp, Color.Green, RoundedCornerShape(12.dp)),
+        colors = TextFieldDefaults.colors(
+            focusedIndicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+            unfocusedIndicatorColor = MaterialTheme.colorScheme.onSecondaryContainer
+        )
+    )
+}
+
+@Composable
+fun PasswordField(password: String, setPassword: (String) -> Unit){
+
+    Spacer(modifier = Modifier
+        .height(20.dp)
+        .width(20.dp))
+
+    TextField(
+        value = password,
+        onValueChange = setPassword,
+        placeholder = {Text(text = "enter password...", fontSize = 30.sp)},
+        visualTransformation = PasswordVisualTransformation(),
+        textStyle = TextStyle(fontSize = 30.sp),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().border(1.dp, Color.Green, RoundedCornerShape(12.dp)),
+        colors = TextFieldDefaults.colors(
+            focusedIndicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+            unfocusedIndicatorColor = MaterialTheme.colorScheme.onSecondaryContainer
+        ),
+
+        )
+}
+
+@Composable
+fun SignUpOption(){
+
+    Spacer(modifier = Modifier
+        .height(15.dp)
+        .width(15.dp))
+
+    Row{
+        Text(text = "No account?", style = MaterialTheme.typography.bodyLarge, fontSize = 20.sp, color = MaterialTheme.colorScheme.scrim)
+        Spacer(modifier = Modifier.width(2.dp))
+
+        //TODO: This should be clickable and send the user to the SignUp screen
+        Text(text = "Sign Up!", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = MaterialTheme.colorScheme.secondary)
+    }
+}
+
+@Composable
+fun LogInButton(username: String, password: String, onLogin: () -> Unit)
+{
+    Button(onClick = onLogin, enabled = username.isNotBlank() && password.isNotBlank(),
+        modifier = Modifier.width(150.dp).padding(top = 16.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.tertiary,
+            contentColor = Color.White,
+        )
+    )
+    {
+        Text(text = "Log In", fontSize = 20.sp)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun LoginScreenPreview() {
+    SpotConnectTheme {
+        LogInScreen()
+    }
+}
