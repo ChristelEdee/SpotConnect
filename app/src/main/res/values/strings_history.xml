@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_search_placeholder">Search for spots</string>
+    <string name="history_you_met">You met %1$s!</string>
+    <string name="history_add">Add?</string>
+    <string name="history_added">Added</string>
+    <string name="history_empty">No encounters to show</string>
+</resources>
