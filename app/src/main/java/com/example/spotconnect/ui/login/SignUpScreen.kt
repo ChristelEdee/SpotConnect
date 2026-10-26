@@ -1,7 +1,10 @@
 package com.example.spotconnect.ui.login
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+<<<<<<< HEAD
 import androidx.activity.result.contract.ActivityResultContracts
+=======
+>>>>>>> b2f35fe (Implemented the permissions + updated a bit of the navigation between login and sign up screen)
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,7 +37,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+<<<<<<< HEAD
 import com.example.spotconnect.requiredPermissions
+=======
+import androidx.activity.result.contract.ActivityResultContracts
+import com.example.spotconnect.requiredPermissions
+import androidx.compose.foundation.clickable
+>>>>>>> b2f35fe (Implemented the permissions + updated a bit of the navigation between login and sign up screen)
 
 @Composable
 fun SignUpScreen(
@@ -46,7 +55,11 @@ fun SignUpScreen(
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
 
+<<<<<<< HEAD
     // Permissions handling
+=======
+    //Permissions handling
+>>>>>>> b2f35fe (Implemented the permissions + updated a bit of the navigation between login and sign up screen)
     val permissionLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
@@ -55,6 +68,10 @@ fun SignUpScreen(
             onSignUpClick()
         }
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> b2f35fe (Implemented the permissions + updated a bit of the navigation between login and sign up screen)
     SignUpScreen(
         email,
         username,
@@ -67,7 +84,11 @@ fun SignUpScreen(
             val perms = requiredPermissions()
             if (perms.isNotEmpty()) permissionLauncher.launch(perms) else onSignUpClick()
         },
+<<<<<<< HEAD
         onLogInClick = onLogInClick,
+=======
+        onLoginClick = onLoginClick
+>>>>>>> b2f35fe (Implemented the permissions + updated a bit of the navigation between login and sign up screen)
     )
 }
 
@@ -177,3 +198,7 @@ fun LogInOption(onLogInClick: () -> Unit) {
         )
     }
 }
+<<<<<<< HEAD
+=======
+
+>>>>>>> b2f35fe (Implemented the permissions + updated a bit of the navigation between login and sign up screen)
