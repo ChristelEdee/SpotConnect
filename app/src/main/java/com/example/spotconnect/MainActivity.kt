@@ -1,5 +1,7 @@
 package com.example.spotconnect
 
+import android.os.Build
+import android.Manifest
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,6 +26,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.spotconnect.ui.history.HistoryScreen
 import com.example.spotconnect.ui.login.LogInScreen
+import com.example.spotconnect.ui.login.SignUpScreen
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 
 class MainActivity : ComponentActivity() {
@@ -49,6 +52,17 @@ fun RootNavigation() {
                         popUpTo("Login") { inclusive = true }
                     }
                 },
+                onSignUpClick = { rootNavController.navigate("SignUp") }
+            )
+        }
+        composable("SignUp"){
+            SignUpScreen(
+                onSignUp = {
+                    rootNavController.navigate("Main") {
+                        popUpTo("LogIn") { inclusive = true }
+                    }
+                },
+                onLogInClick = { rootNavController.popBackStack() },
             )
         }
         composable("Main") {
@@ -124,4 +138,33 @@ fun DummyScreen(name: String) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(text = name, style = MaterialTheme.typography.headlineLarge)
     }
+}
+
+
+/*
+ * Builds the list of runtime permissions to request, based on the device's Android version.
+ *
+ * - Location permissions
+ * - Android 12+ (API 31): Bluetooth permissions (scan, connect, advertise)
+ * - Android 13+ (API 33): notification permission
+ *
+ * On older versions these are either granted at install time or not required,
+ * so the list may be empty.
+ *
+ * Returns the permissions to pass to the permission launcher
+ */
+fun requiredPermissions(): Array<String> {
+    val perms = mutableListOf(
+        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_COARSE_LOCATION
+    )
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {          // Android 12+
+        perms += Manifest.permission.BLUETOOTH_SCAN
+        perms += Manifest.permission.BLUETOOTH_CONNECT
+        perms += Manifest.permission.BLUETOOTH_ADVERTISE
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {   // Android 13+
+        perms += Manifest.permission.POST_NOTIFICATIONS
+    }
+    return perms.toTypedArray()
 }

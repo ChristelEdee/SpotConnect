@@ -34,11 +34,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.spotconnect.ui.theme.SpotConnectTheme
+import androidx.compose.foundation.clickable
 
 @Composable
 fun LogInScreen(
     modifier: Modifier = Modifier,
     onLoginClick: () -> Unit = {},
+    onSignUpClick: () -> Unit = {}
 ) {
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -49,6 +51,7 @@ fun LogInScreen(
         setUsername = { username = it },
         setPassword = { password = it },
         onLogin = onLoginClick,
+        onSignUpClick = onSignUpClick,
     )
 }
 
@@ -59,6 +62,7 @@ fun LogInScreen(
     setUsername: (String) -> Unit,
     setPassword: (String) -> Unit,
     onLogin: () -> Unit,
+    onSignUpClick: () -> Unit
 ) {
     Column(
         modifier =
@@ -74,7 +78,7 @@ fun LogInScreen(
         UsernameField(username, setUsername)
         PasswordField(password, setPassword)
         LogInButton(username, password, onLogin)
-        SignUpOption()
+        SignUpOption(onSignUpClick)
     }
 }
 
@@ -155,7 +159,7 @@ fun PasswordField(
 }
 
 @Composable
-fun SignUpOption() {
+fun SignUpOption(onSignUpClick: () -> Unit) {
     Spacer(
         modifier =
             Modifier
@@ -167,13 +171,13 @@ fun SignUpOption() {
         Text(text = "No account?", style = MaterialTheme.typography.bodyLarge, fontSize = 20.sp, color = MaterialTheme.colorScheme.scrim)
         Spacer(modifier = Modifier.width(2.dp))
 
-        // TODO: This should be clickable and send the user to the SignUp screen
         Text(
             text = "Sign Up!",
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.clickable { onSignUpClick() }
         )
     }
 }

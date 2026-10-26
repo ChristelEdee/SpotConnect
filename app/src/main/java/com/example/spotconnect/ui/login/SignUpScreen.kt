@@ -1,5 +1,6 @@
 package com.example.spotconnect.ui.login
 
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -29,16 +30,27 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.spotconnect.ui.theme.SpotConnectTheme
+import androidx.activity.result.contract.ActivityResultContracts
+import com.example.spotconnect.requiredPermissions
+import androidx.compose.foundation.clickable
 
 @Composable
-fun SignUpScreen(modifier: Modifier = Modifier) {
+fun SignUpScreen(modifier: Modifier = Modifier,  onSignUp: () -> Unit, onLogInClick: () -> Unit) {
     var email by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+
+    //Permissions handling
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions(),
+        ) { _ ->
+            // Continue whether the user granted or denied; the app should still work without them
+            onSignUp()
+        }
+
 
     SignUpScreen(
         email,
@@ -47,8 +59,12 @@ fun SignUpScreen(modifier: Modifier = Modifier) {
         setEmail = { email = it },
         setUsername = { username = it },
         setPassword = { password = it },
-        onSignUp = { // TODO
+        onSignUp = {
+            // TODO: create the account here
+            val perms = requiredPermissions()
+            if (perms.isNotEmpty()) permissionLauncher.launch(perms) else onSignUp()
         },
+        onLogInClick = onLogInClick
     )
 }
 
@@ -61,6 +77,7 @@ fun SignUpScreen(
     setUsername: (String) -> Unit,
     setPassword: (String) -> Unit,
     onSignUp: () -> Unit,
+    onLogInClick: () -> Unit,
 ) {
     Column(
         modifier =
@@ -77,7 +94,7 @@ fun SignUpScreen(
         UsernameField(username, setUsername)
         PasswordField(password, setPassword)
         SignUpButton(email, username, password, onSignUp)
-        LogInOption()
+        LogInOption(onLogInClick)
     }
 }
 
@@ -130,7 +147,7 @@ fun SignUpButton(
 }
 
 @Composable
-fun LogInOption() {
+fun LogInOption(onLogInClick: () -> Unit) {
     Spacer(
         modifier =
             Modifier
@@ -147,21 +164,14 @@ fun LogInOption() {
         )
         Spacer(modifier = Modifier.width(2.dp))
 
-        // TODO: This should be clickable and send the user to the LogIn screen
         Text(
             text = "Log in!",
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.clickable { onLogInClick() }
         )
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun SignUpScreenPreview() {
-    SpotConnectTheme {
-        SignUpScreen()
-    }
-}
