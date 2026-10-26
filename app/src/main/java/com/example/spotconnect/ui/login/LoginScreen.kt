@@ -2,6 +2,7 @@ package com.example.spotconnect.ui.login
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,13 +35,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.spotconnect.ui.theme.SpotConnectTheme
-import androidx.compose.foundation.clickable
 
 @Composable
 fun LogInScreen(
     modifier: Modifier = Modifier,
     onLoginClick: () -> Unit = {},
-    onSignUpClick: () -> Unit = {}
+    onSignUpClick: () -> Unit = {},
 ) {
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -62,7 +62,7 @@ fun LogInScreen(
     setUsername: (String) -> Unit,
     setPassword: (String) -> Unit,
     onLogin: () -> Unit,
-    onSignUpClick: () -> Unit
+    onSignUpClick: () -> Unit,
 ) {
     Column(
         modifier =
@@ -177,7 +177,7 @@ fun SignUpOption(onSignUpClick: () -> Unit) {
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.clickable { onSignUpClick() }
+            modifier = Modifier.clickable { onSignUpClick() },
         )
     }
 }

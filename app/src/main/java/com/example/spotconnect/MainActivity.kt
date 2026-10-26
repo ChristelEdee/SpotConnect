@@ -1,7 +1,7 @@
 package com.example.spotconnect
 
-import android.os.Build
 import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -52,10 +52,10 @@ fun RootNavigation() {
                         popUpTo("Login") { inclusive = true }
                     }
                 },
-                onSignUpClick = { rootNavController.navigate("SignUp") }
+                onSignUpClick = { rootNavController.navigate("SignUp") },
             )
         }
-        composable("SignUp"){
+        composable("SignUp") {
             SignUpScreen(
                 onSignUp = {
                     rootNavController.navigate("Main") {
@@ -140,7 +140,6 @@ fun DummyScreen(name: String) {
     }
 }
 
-
 /*
  * Builds the list of runtime permissions to request, based on the device's Android version.
  *
@@ -154,16 +153,17 @@ fun DummyScreen(name: String) {
  * Returns the permissions to pass to the permission launcher
  */
 fun requiredPermissions(): Array<String> {
-    val perms = mutableListOf(
-        Manifest.permission.ACCESS_FINE_LOCATION,
-        Manifest.permission.ACCESS_COARSE_LOCATION
-    )
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {          // Android 12+
+    val perms =
+        mutableListOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        )
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { // Android 12+
         perms += Manifest.permission.BLUETOOTH_SCAN
         perms += Manifest.permission.BLUETOOTH_CONNECT
         perms += Manifest.permission.BLUETOOTH_ADVERTISE
     }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {   // Android 13+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) { // Android 13+
         perms += Manifest.permission.POST_NOTIFICATIONS
     }
     return perms.toTypedArray()

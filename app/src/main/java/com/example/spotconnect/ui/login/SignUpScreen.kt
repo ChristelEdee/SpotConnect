@@ -1,8 +1,10 @@
 package com.example.spotconnect.ui.login
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,17 +34,19 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.activity.result.contract.ActivityResultContracts
 import com.example.spotconnect.requiredPermissions
-import androidx.compose.foundation.clickable
 
 @Composable
-fun SignUpScreen(modifier: Modifier = Modifier,  onSignUp: () -> Unit, onLogInClick: () -> Unit) {
+fun SignUpScreen(
+    modifier: Modifier = Modifier,
+    onSignUp: () -> Unit,
+    onLogInClick: () -> Unit,
+) {
     var email by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
 
-    //Permissions handling
+    // Permissions handling
     val permissionLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
@@ -50,7 +54,6 @@ fun SignUpScreen(modifier: Modifier = Modifier,  onSignUp: () -> Unit, onLogInCl
             // Continue whether the user granted or denied; the app should still work without them
             onSignUp()
         }
-
 
     SignUpScreen(
         email,
@@ -64,7 +67,7 @@ fun SignUpScreen(modifier: Modifier = Modifier,  onSignUp: () -> Unit, onLogInCl
             val perms = requiredPermissions()
             if (perms.isNotEmpty()) permissionLauncher.launch(perms) else onSignUp()
         },
-        onLogInClick = onLogInClick
+        onLogInClick = onLogInClick,
     )
 }
 
@@ -170,8 +173,7 @@ fun LogInOption(onLogInClick: () -> Unit) {
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.clickable { onLogInClick() }
+            modifier = Modifier.clickable { onLogInClick() },
         )
     }
 }
-
