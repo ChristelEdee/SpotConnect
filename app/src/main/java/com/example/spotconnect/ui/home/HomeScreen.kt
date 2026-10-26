@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,12 +31,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
+import com.example.spotconnect.ui.steps.StepCountStatus
+import com.example.spotconnect.ui.steps.rememberStepCountState
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import java.text.NumberFormat
 
-// Skeleton of the Home screen (issue #9), based on the Home mock-up in the Milestone 2b
-// design document. The step chart and the map are grey placeholders for now, and the
-// numbers come from dummy data (HomeSummary).
+// Home screen (issue #9), based on the Home mock-up in the Milestone 2b design document.
+// Today's steps come from the phone's step counter (task 7). The step chart and the map are
+// grey placeholders for now, and the other numbers come from dummy data (HomeSummary).
 // The top bar (profile, notifications, settings) and the bottom navigation bar are part
 // of the shared layout, so they are not drawn here.
 
@@ -43,6 +46,24 @@ import java.text.NumberFormat
 fun HomeScreen(
     modifier: Modifier = Modifier,
     summary: HomeSummary = dummyHomeSummary,
+) {
+    val stepCount = rememberStepCountState()
+
+    HomeContent(
+        summary = summary,
+        stepCount = stepCount.status,
+        onStepCountActionClick = stepCount.onActionClick,
+        modifier = modifier,
+    )
+}
+
+/** The Home screen layout on its own, without the step counter, so it can be previewed. */
+@Composable
+fun HomeContent(
+    summary: HomeSummary,
+    stepCount: StepCountStatus,
+    onStepCountActionClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(
         modifier =
@@ -53,7 +74,11 @@ fun HomeScreen(
     ) {
         HomeGreeting()
         Spacer(modifier = Modifier.height(32.dp))
-        StepsSummary(steps = summary.steps, stepGoal = summary.stepGoal)
+        StepsSection(
+            stepCount = stepCount,
+            stepGoal = summary.stepGoal,
+            onActionClick = onStepCountActionClick,
+        )
         Spacer(modifier = Modifier.height(16.dp))
         PlaceholderBox(
             label = stringResource(R.string.home_step_chart_placeholder),
@@ -88,7 +113,70 @@ private fun HomeGreeting(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun StepsSummary(
+private fun StepsSection(
+    stepCount: StepCountStatus,
+    stepGoal: Int,
+    onActionClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.home_steps_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        when (stepCount) {
+            is StepCountStatus.Counting -> StepCountWithGoal(steps = stepCount.steps, stepGoal = stepGoal)
+
+            StepCountStatus.PermissionNeeded ->
+                StepCountMessage(
+                    message = stringResource(R.string.home_steps_permission_needed),
+                    actionLabel = stringResource(R.string.home_steps_allow),
+                    onActionClick = onActionClick,
+                )
+
+            StepCountStatus.PermissionDenied ->
+                StepCountMessage(
+                    message = stringResource(R.string.home_steps_permission_denied),
+                    actionLabel = stringResource(R.string.home_steps_open_settings),
+                    onActionClick = onActionClick,
+                )
+
+            StepCountStatus.SensorUnavailable ->
+                StepCountMessage(message = stringResource(R.string.home_steps_sensor_unavailable))
+        }
+    }
+}
+
+// Shown instead of the step count when the steps can't be counted, with a way to fix it if
+// there is one.
+@Composable
+private fun StepCountMessage(
+    message: String,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onActionClick: () -> Unit = {},
+) {
+    Column(modifier = modifier.padding(top = 8.dp)) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (actionLabel != null) {
+            Button(
+                onClick = onActionClick,
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                Text(text = actionLabel)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepCountWithGoal(
     steps: Int,
     stepGoal: Int,
     modifier: Modifier = Modifier,
@@ -97,12 +185,6 @@ private fun StepsSummary(
     val remaining = (stepGoal - steps).coerceAtLeast(0)
 
     Column(modifier = modifier) {
-        Text(
-            text = stringResource(R.string.home_steps_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
         Row {
             Text(
                 text = numberFormat.format(steps),
@@ -210,7 +292,25 @@ private fun PlaceholderBox(
 private fun HomeScreenPreview() {
     SpotConnectTheme {
         Surface {
-            HomeScreen()
+            HomeContent(
+                summary = dummyHomeSummary,
+                stepCount = StepCountStatus.Counting(steps = 8150),
+                onStepCountActionClick = {},
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeScreenPermissionNeededPreview() {
+    SpotConnectTheme {
+        Surface {
+            HomeContent(
+                summary = dummyHomeSummary,
+                stepCount = StepCountStatus.PermissionNeeded,
+                onStepCountActionClick = {},
+            )
         }
     }
 }
