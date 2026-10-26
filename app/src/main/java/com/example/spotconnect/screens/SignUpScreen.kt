@@ -36,14 +36,20 @@ import com.example.spotconnect.ui.theme.SpotConnectTheme
 
 @Composable
 fun SignUpScreen(modifier: Modifier = Modifier) {
-
-    var email by rememberSaveable { mutableStateOf("")}
+    var email by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
 
-    SignUpScreen(email, username, password, setEmail = {email = it}, setUsername = {username = it}, setPassword = {password = it},
-        onSignUp = { //TODO
-        } )
+    SignUpScreen(
+        email,
+        username,
+        password,
+        setEmail = { email = it },
+        setUsername = { username = it },
+        setPassword = { password = it },
+        onSignUp = { // TODO
+        },
+    )
 }
 
 @Composable
@@ -55,14 +61,15 @@ fun SignUpScreen(
     setUsername: (String) -> Unit,
     setPassword: (String) -> Unit,
     onSignUp: () -> Unit,
-)
-{
+) {
     Column(
-        modifier = Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xE4D1E7CE), Color(0xFFACDCAC))))
-            .padding(16.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color(0xE4D1E7CE), Color(0xFFACDCAC))))
+                .padding(16.dp),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Header()
 
@@ -75,54 +82,79 @@ fun SignUpScreen(
 }
 
 @Composable
-fun EmailField(username: String, setUsername: (String) -> Unit){
-
+fun EmailField(
+    username: String,
+    setUsername: (String) -> Unit,
+) {
     TextField(
         value = username,
         onValueChange = setUsername,
-        placeholder = {Text(text = "enter email...", fontSize = 30.sp)},
+        placeholder = { Text(text = "enter email...", fontSize = 30.sp) },
         textStyle = TextStyle(fontSize = 30.sp),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth().border(1.dp, Color.Green, RoundedCornerShape(12.dp)),
-        colors = TextFieldDefaults.colors(
-            focusedIndicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-            unfocusedIndicatorColor = MaterialTheme.colorScheme.onSecondaryContainer
-        )
+        colors =
+            TextFieldDefaults.colors(
+                focusedIndicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                unfocusedIndicatorColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
     )
 
-    Spacer(modifier = Modifier
-        .height(20.dp)
-        .width(20.dp))
+    Spacer(
+        modifier =
+            Modifier
+                .height(20.dp)
+                .width(20.dp),
+    )
 }
 
 @Composable
-fun SignUpButton(email: String, username: String, password: String, onSignUp: () -> Unit)
-{
-    Button(onClick = onSignUp, enabled = email.isNotBlank() && username.isNotBlank() && password.isNotBlank(),
+fun SignUpButton(
+    email: String,
+    username: String,
+    password: String,
+    onSignUp: () -> Unit,
+) {
+    Button(
+        onClick = onSignUp,
+        enabled = email.isNotBlank() && username.isNotBlank() && password.isNotBlank(),
         modifier = Modifier.width(150.dp).padding(top = 16.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.tertiary,
-            contentColor = Color.White,
-        )
-    )
-    {
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.tertiary,
+                contentColor = Color.White,
+            ),
+    ) {
         Text(text = "Sign Up", fontSize = 20.sp)
     }
 }
 
 @Composable
-fun LogInOption(){
+fun LogInOption() {
+    Spacer(
+        modifier =
+            Modifier
+                .height(15.dp)
+                .width(15.dp),
+    )
 
-    Spacer(modifier = Modifier
-        .height(15.dp)
-        .width(15.dp))
-
-    Row{
-        Text(text = "Already have an account?", style = MaterialTheme.typography.bodyLarge, fontSize = 20.sp, color = MaterialTheme.colorScheme.scrim)
+    Row {
+        Text(
+            text = "Already have an account?",
+            style = MaterialTheme.typography.bodyLarge,
+            fontSize = 20.sp,
+            color = MaterialTheme.colorScheme.scrim,
+        )
         Spacer(modifier = Modifier.width(2.dp))
 
-        //TODO: This should be clickable and send the user to the LogIn screen
-        Text(text = "Log in!", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = MaterialTheme.colorScheme.secondary)
+        // TODO: This should be clickable and send the user to the LogIn screen
+        Text(
+            text = "Log in!",
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Bold,
+            fontSize = 20.sp,
+            color = MaterialTheme.colorScheme.secondary,
+        )
     }
 }
 
