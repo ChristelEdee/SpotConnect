@@ -49,6 +49,21 @@ fun RootNavigation() {
                         popUpTo("Login") { inclusive = true }
                     }
                 },
+                onSignUpClick = {
+                    rootNavController.navigate("SignUp")
+                }
+            )
+        }
+        composable("SignUp") {
+            com.example.spotconnect.ui.login.SignUpScreen(
+                onSignUpClick = {
+                    rootNavController.navigate("Main") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
+                onLoginClick = {
+                    rootNavController.popBackStack()
+                }
             )
         }
         composable("Main") {

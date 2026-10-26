@@ -2,6 +2,7 @@ package com.example.spotconnect.ui.login
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,7 @@ import com.google.firebase.auth.auth
 fun LogInScreen(
     modifier: Modifier = Modifier,
     onLoginClick: () -> Unit = {},
+    onSignUpClick: () -> Unit = {},
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -69,6 +71,7 @@ fun LogInScreen(
                     }
                 }
         },
+        onSignUp = onSignUpClick
     )
 }
 
@@ -81,6 +84,7 @@ fun LogInScreen(
     setEmail: (String) -> Unit,
     setPassword: (String) -> Unit,
     onLogin: () -> Unit,
+    onSignUp: () -> Unit,
 ) {
     Column(
         modifier =
@@ -103,7 +107,7 @@ fun LogInScreen(
             )
         }
         LogInButton(email, password, isLoggingIn, onLogin)
-        SignUpOption()
+        SignUpOption(onSignUp)
     }
 }
 
@@ -184,7 +188,7 @@ fun PasswordField(
 }
 
 @Composable
-fun SignUpOption() {
+fun SignUpOption(onSignUp: () -> Unit) {
     Spacer(
         modifier =
             Modifier
@@ -196,13 +200,13 @@ fun SignUpOption() {
         Text(text = "No account?", style = MaterialTheme.typography.bodyLarge, fontSize = 20.sp, color = MaterialTheme.colorScheme.scrim)
         Spacer(modifier = Modifier.width(2.dp))
 
-        // TODO: This should be clickable and send the user to the SignUp screen
         Text(
             text = "Sign Up!",
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.clickable { onSignUp() }
         )
     }
 }
@@ -248,6 +252,7 @@ fun LoginScreenPreview() {
             setEmail = {},
             setPassword = {},
             onLogin = {},
+            onSignUp = {}
         )
     }
 }
