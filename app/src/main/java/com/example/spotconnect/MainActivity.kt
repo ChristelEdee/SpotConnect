@@ -23,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.spotconnect.ui.history.HistoryScreen
+import com.example.spotconnect.ui.home.HomeScreen
 import com.example.spotconnect.ui.login.LogInScreen
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 
@@ -49,6 +50,21 @@ fun RootNavigation() {
                         popUpTo("Login") { inclusive = true }
                     }
                 },
+                onSignUpClick = {
+                    rootNavController.navigate("SignUp")
+                },
+            )
+        }
+        composable("SignUp") {
+            com.example.spotconnect.ui.login.SignUpScreen(
+                onSignUpClick = {
+                    rootNavController.navigate("Main") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
+                onLoginClick = {
+                    rootNavController.popBackStack()
+                },
             )
         }
         composable("Main") {
@@ -61,9 +77,9 @@ sealed class BottomNavItem(
     val route: String,
     val label: String,
 ) {
-    data object ScreenA : BottomNavItem("screen_a", "Screen A")
+    data object Home : BottomNavItem("home", "Home")
 
-    data object ScreenB : BottomNavItem("screen_b", "Screen B")
+    data object Social : BottomNavItem("social", "Social")
 
     data object History : BottomNavItem("history", "History")
 }
@@ -84,8 +100,8 @@ fun MainScreen() {
             NavigationBar {
                 val items =
                     listOf(
-                        BottomNavItem.ScreenA,
-                        BottomNavItem.ScreenB,
+                        BottomNavItem.Home,
+                        BottomNavItem.Social,
                         BottomNavItem.History,
                     )
                 items.forEach { item ->
@@ -109,11 +125,12 @@ fun MainScreen() {
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = BottomNavItem.ScreenA.route,
+            startDestination = BottomNavItem.Home.route,
             modifier = Modifier.padding(innerPadding),
         ) {
-            composable(BottomNavItem.ScreenA.route) { DummyScreen(BottomNavItem.ScreenA.label) }
-            composable(BottomNavItem.ScreenB.route) { DummyScreen(BottomNavItem.ScreenB.label) }
+            composable(BottomNavItem.Home.route) { HomeScreen() }
+            // Placeholder until the Social screen (issue #11) is built.
+            composable(BottomNavItem.Social.route) { DummyScreen(BottomNavItem.Social.label) }
             composable(BottomNavItem.History.route) { HistoryScreen() }
         }
     }
