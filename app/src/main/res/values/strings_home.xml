@@ -9,6 +9,11 @@
     </plurals>
     <string name="home_step_goal_remaining">Goal: %1$s – %2$s remaining</string>
     <string name="home_step_goal_reached">Goal reached!</string>
+    <string name="home_steps_permission_needed">SpotConnect needs the Physical activity permission to count your steps.</string>
+    <string name="home_steps_allow">Allow step counting</string>
+    <string name="home_steps_permission_denied">Step counting is off. You can turn on Physical activity for SpotConnect in your phone\'s settings.</string>
+    <string name="home_steps_open_settings">Open settings</string>
+    <string name="home_steps_sensor_unavailable">This phone doesn\'t have a step counter, so your steps can\'t be counted.</string>
     <string name="home_step_chart_placeholder">Step chart</string>
     <plurals name="home_spots_crossed">
         <item quantity="one">You\'ve crossed %1$d other Spot recently!</item>
