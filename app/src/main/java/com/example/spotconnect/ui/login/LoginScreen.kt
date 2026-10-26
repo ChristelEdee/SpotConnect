@@ -1,4 +1,4 @@
-package com.example.spotconnect.screens
+package com.example.spotconnect.ui.login
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,7 +36,10 @@ import androidx.compose.ui.unit.sp
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 
 @Composable
-fun LogInScreen(modifier: Modifier = Modifier) {
+fun LogInScreen(
+    modifier: Modifier = Modifier,
+    onLoginClick: () -> Unit = {},
+) {
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
 
@@ -45,8 +48,7 @@ fun LogInScreen(modifier: Modifier = Modifier) {
         password,
         setUsername = { username = it },
         setPassword = { password = it },
-        onLogin = { // TODO
-        },
+        onLogin = onLoginClick,
     )
 }
 

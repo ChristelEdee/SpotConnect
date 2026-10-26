@@ -1,4 +1,4 @@
-package com.example.spotconnect.screens
+package com.example.spotconnect.ui.login
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
