@@ -2,9 +2,13 @@ package com.example.spotconnect.ui.login
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 <<<<<<< HEAD
+<<<<<<< HEAD
 import androidx.activity.result.contract.ActivityResultContracts
 =======
 >>>>>>> b2f35fe (Implemented the permissions + updated a bit of the navigation between login and sign up screen)
+=======
+import androidx.activity.result.contract.ActivityResultContracts
+>>>>>>> 2d0fdca (Applied the ktln check and format.)
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,12 +42,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 <<<<<<< HEAD
+<<<<<<< HEAD
 import com.example.spotconnect.requiredPermissions
 =======
 import androidx.activity.result.contract.ActivityResultContracts
 import com.example.spotconnect.requiredPermissions
 import androidx.compose.foundation.clickable
 >>>>>>> b2f35fe (Implemented the permissions + updated a bit of the navigation between login and sign up screen)
+=======
+import com.example.spotconnect.requiredPermissions
+>>>>>>> 2d0fdca (Applied the ktln check and format.)
 
 @Composable
 fun SignUpScreen(
@@ -56,10 +64,14 @@ fun SignUpScreen(
     var password by rememberSaveable { mutableStateOf("") }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
     // Permissions handling
 =======
     //Permissions handling
 >>>>>>> b2f35fe (Implemented the permissions + updated a bit of the navigation between login and sign up screen)
+=======
+    // Permissions handling
+>>>>>>> 2d0fdca (Applied the ktln check and format.)
     val permissionLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
@@ -69,9 +81,12 @@ fun SignUpScreen(
         }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 
 >>>>>>> b2f35fe (Implemented the permissions + updated a bit of the navigation between login and sign up screen)
+=======
+>>>>>>> 2d0fdca (Applied the ktln check and format.)
     SignUpScreen(
         email,
         username,
@@ -199,6 +214,9 @@ fun LogInOption(onLogInClick: () -> Unit) {
     }
 }
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 
 >>>>>>> b2f35fe (Implemented the permissions + updated a bit of the navigation between login and sign up screen)
+=======
+>>>>>>> 2d0fdca (Applied the ktln check and format.)
