@@ -2,6 +2,7 @@ package com.example.spotconnect.ui.login
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +36,11 @@ import androidx.compose.ui.unit.sp
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 
 @Composable
-fun SignUpScreen(modifier: Modifier = Modifier) {
+fun SignUpScreen(
+    modifier: Modifier = Modifier,
+    onSignUpClick: () -> Unit = {},
+    onLoginClick: () -> Unit = {},
+) {
     var email by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -47,8 +52,8 @@ fun SignUpScreen(modifier: Modifier = Modifier) {
         setEmail = { email = it },
         setUsername = { username = it },
         setPassword = { password = it },
-        onSignUp = { // TODO
-        },
+        onSignUp = onSignUpClick,
+        onLoginClick = onLoginClick,
     )
 }
 
@@ -61,6 +66,7 @@ fun SignUpScreen(
     setUsername: (String) -> Unit,
     setPassword: (String) -> Unit,
     onSignUp: () -> Unit,
+    onLoginClick: () -> Unit,
 ) {
     Column(
         modifier =
@@ -77,7 +83,7 @@ fun SignUpScreen(
         UsernameField(username, setUsername)
         PasswordField(password, setPassword)
         SignUpButton(email, username, password, onSignUp)
-        LogInOption()
+        LogInOption(onLoginClick)
     }
 }
 
@@ -130,7 +136,7 @@ fun SignUpButton(
 }
 
 @Composable
-fun LogInOption() {
+fun LogInOption(onLoginClick: () -> Unit) {
     Spacer(
         modifier =
             Modifier
@@ -147,13 +153,13 @@ fun LogInOption() {
         )
         Spacer(modifier = Modifier.width(2.dp))
 
-        // TODO: This should be clickable and send the user to the LogIn screen
         Text(
             text = "Log in!",
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.clickable { onLoginClick() },
         )
     }
 }
