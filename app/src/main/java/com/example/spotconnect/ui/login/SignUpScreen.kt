@@ -1,5 +1,6 @@
 package com.example.spotconnect.ui.login
 
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,10 +31,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.spotconnect.ui.theme.SpotConnectTheme
+import androidx.activity.result.contract.ActivityResultContracts
+import com.example.spotconnect.requiredPermissions
+import androidx.compose.foundation.clickable
 
 @Composable
 fun SignUpScreen(
@@ -45,6 +47,16 @@ fun SignUpScreen(
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
 
+    //Permissions handling
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions(),
+        ) { _ ->
+            // Continue whether the user granted or denied; the app should still work without them
+            onSignUpClick()
+        }
+
+
     SignUpScreen(
         email,
         username,
@@ -52,8 +64,12 @@ fun SignUpScreen(
         setEmail = { email = it },
         setUsername = { username = it },
         setPassword = { password = it },
-        onSignUp = onSignUpClick,
-        onLoginClick = onLoginClick,
+        onSignUp = {
+            // TODO: create the account here
+            val perms = requiredPermissions()
+            if (perms.isNotEmpty()) permissionLauncher.launch(perms) else onSignUpClick()
+        },
+        onLoginClick = onLoginClick
     )
 }
 
@@ -164,10 +180,3 @@ fun LogInOption(onLoginClick: () -> Unit) {
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun SignUpScreenPreview() {
-    SpotConnectTheme {
-        SignUpScreen()
-    }
-}
