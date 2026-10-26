@@ -1,4 +1,4 @@
-package com.example.spotconnect.ui.History
+package com.example.spotconnect.ui.history
 
 /**
  * Placeholder model for one encounter shown on the History screen.

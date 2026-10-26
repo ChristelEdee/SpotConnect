@@ -1,4 +1,4 @@
-package com.example.spotconnect.ui.History
+package com.example.spotconnect.ui.history
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background

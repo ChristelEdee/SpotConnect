@@ -18,12 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.example.spotconnect.ui.Login.LogInScreen
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.spotconnect.ui.History.HistoryScreen
+import com.example.spotconnect.ui.history.HistoryScreen
+import com.example.spotconnect.ui.login.LogInScreen
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 
 class MainActivity : ComponentActivity() {
