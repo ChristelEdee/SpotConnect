@@ -46,7 +46,7 @@ fun RootNavigation() {
                     rootNavController.navigate("Main") {
                         popUpTo("Login") { inclusive = true }
                     }
-                }
+                },
             )
         }
         composable("Main") {
@@ -55,9 +55,14 @@ fun RootNavigation() {
     }
 }
 
-sealed class BottomNavItem(val route: String, val label: String) {
+sealed class BottomNavItem(
+    val route: String,
+    val label: String,
+) {
     data object ScreenA : BottomNavItem("screen_a", "Screen A")
+
     data object ScreenB : BottomNavItem("screen_b", "Screen B")
+
     data object ScreenC : BottomNavItem("screen_c", "Screen C")
 }
 
@@ -75,11 +80,12 @@ fun MainScreen() {
         },
         bottomBar = {
             NavigationBar {
-                val items = listOf(
-                    BottomNavItem.ScreenA,
-                    BottomNavItem.ScreenB,
-                    BottomNavItem.ScreenC
-                )
+                val items =
+                    listOf(
+                        BottomNavItem.ScreenA,
+                        BottomNavItem.ScreenB,
+                        BottomNavItem.ScreenC,
+                    )
                 items.forEach { item ->
                     NavigationBarItem(
                         selected = currentRoute == item.route,
@@ -93,16 +99,16 @@ fun MainScreen() {
                             }
                         },
                         icon = { Text(item.label.take(1)) },
-                        label = { Text(item.label) }
+                        label = { Text(item.label) },
                     )
                 }
             }
-        }
+        },
     ) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = BottomNavItem.ScreenA.route,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding),
         ) {
             composable(BottomNavItem.ScreenA.route) { DummyScreen(BottomNavItem.ScreenA.label) }
             composable(BottomNavItem.ScreenB.route) { DummyScreen(BottomNavItem.ScreenB.label) }
