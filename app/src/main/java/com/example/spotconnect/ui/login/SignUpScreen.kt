@@ -15,11 +15,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +43,7 @@ import com.google.firebase.auth.userProfileChangeRequest
 fun SignUpScreen(
     modifier: Modifier = Modifier,
     onSignUpClick: () -> Unit = {},
-    onLoginClick: () -> Unit = {}
+    onLoginClick: () -> Unit = {},
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
@@ -65,15 +65,17 @@ fun SignUpScreen(
         onSignUp = {
             signUpError = null
             isSigningUp = true
-            auth.createUserWithEmailAndPassword(email, password)
+            auth
+                .createUserWithEmailAndPassword(email, password)
                 .addOnCompleteListener { task ->
                     isSigningUp = false
                     if (task.isSuccessful) {
                         // Optionally set the display name here via UserProfileChangeRequest
                         val user = auth.currentUser
-                        val profileUpdates = com.google.firebase.auth.userProfileChangeRequest {
-                            displayName = username
-                        }
+                        val profileUpdates =
+                            com.google.firebase.auth.userProfileChangeRequest {
+                                displayName = username
+                            }
                         user?.updateProfile(profileUpdates)
                         onSignUpClick()
                     } else {
@@ -81,7 +83,7 @@ fun SignUpScreen(
                     }
                 }
         },
-        onLoginClick = onLoginClick
+        onLoginClick = onLoginClick,
     )
 }
 
@@ -96,7 +98,7 @@ fun SignUpScreen(
     setUsername: (String) -> Unit,
     setPassword: (String) -> Unit,
     onSignUp: () -> Unit,
-    onLoginClick: () -> Unit
+    onLoginClick: () -> Unit,
 ) {
     Column(
         modifier =
@@ -112,15 +114,15 @@ fun SignUpScreen(
         EmailField(email, setEmail)
         UsernameField(username, setUsername)
         PasswordField(password, setPassword)
-        
+
         if (signUpError != null) {
             Text(
                 text = signUpError,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
-        
+
         SignUpButton(email, username, password, isSigningUp, onSignUp)
         LogInOption(onLoginClick)
     }
@@ -175,7 +177,7 @@ fun SignUpButton(
             CircularProgressIndicator(
                 modifier = Modifier.height(20.dp).width(20.dp),
                 color = Color.White,
-                strokeWidth = 2.dp
+                strokeWidth = 2.dp,
             )
         } else {
             Text(text = "Sign Up", fontSize = 20.sp)
@@ -207,7 +209,7 @@ fun LogInOption(onLoginClick: () -> Unit) {
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.clickable { onLoginClick() }
+            modifier = Modifier.clickable { onLoginClick() },
         )
     }
 }
@@ -226,7 +228,7 @@ fun SignUpScreenPreview() {
             setUsername = {},
             setPassword = {},
             onSignUp = {},
-            onLoginClick = {}
+            onLoginClick = {},
         )
     }
 }

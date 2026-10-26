@@ -51,7 +51,7 @@ fun RootNavigation() {
                 },
                 onSignUpClick = {
                     rootNavController.navigate("SignUp")
-                }
+                },
             )
         }
         composable("SignUp") {
@@ -63,7 +63,7 @@ fun RootNavigation() {
                 },
                 onLoginClick = {
                     rootNavController.popBackStack()
-                }
+                },
             )
         }
         composable("Main") {

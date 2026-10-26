@@ -48,7 +48,7 @@ fun LogInScreen(
     var password by rememberSaveable { mutableStateOf("") }
     var loginError by rememberSaveable { mutableStateOf<String?>(null) }
     var isLoggingIn by rememberSaveable { mutableStateOf(false) }
-    
+
     val auth = Firebase.auth
 
     LogInScreen(
@@ -61,7 +61,8 @@ fun LogInScreen(
         onLogin = {
             loginError = null
             isLoggingIn = true
-            auth.signInWithEmailAndPassword(email, password)
+            auth
+                .signInWithEmailAndPassword(email, password)
                 .addOnCompleteListener { task ->
                     isLoggingIn = false
                     if (task.isSuccessful) {
@@ -71,7 +72,7 @@ fun LogInScreen(
                     }
                 }
         },
-        onSignUp = onSignUpClick
+        onSignUp = onSignUpClick,
     )
 }
 
@@ -103,7 +104,7 @@ fun LogInScreen(
             Text(
                 text = loginError,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
         LogInButton(email, password, isLoggingIn, onLogin)
@@ -206,7 +207,7 @@ fun SignUpOption(onSignUp: () -> Unit) {
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.clickable { onSignUp() }
+            modifier = Modifier.clickable { onSignUp() },
         )
     }
 }
@@ -232,7 +233,7 @@ fun LogInButton(
             androidx.compose.material3.CircularProgressIndicator(
                 modifier = Modifier.height(20.dp).width(20.dp),
                 color = Color.White,
-                strokeWidth = 2.dp
+                strokeWidth = 2.dp,
             )
         } else {
             Text(text = "Log In", fontSize = 20.sp)
@@ -252,7 +253,7 @@ fun LoginScreenPreview() {
             setEmail = {},
             setPassword = {},
             onLogin = {},
-            onSignUp = {}
+            onSignUp = {},
         )
     }
 }
