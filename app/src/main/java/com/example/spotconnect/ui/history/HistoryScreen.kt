@@ -124,8 +124,8 @@ private fun HistorySearchBar(
         shape = CircleShape,
         colors =
             TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                unfocusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
             ),
@@ -210,8 +210,9 @@ private fun AddSpotButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val containerColor = if (isFriend) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
-    val contentColor = if (isFriend) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onPrimary
+    // "Added" uses a muted green so the "Add?" action stands out, like in the mock-up.
+    val containerColor = if (isFriend) MaterialTheme.colorScheme.inversePrimary else MaterialTheme.colorScheme.primary
+    val contentColor = if (isFriend) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onPrimary
 
     Box(
         modifier =
