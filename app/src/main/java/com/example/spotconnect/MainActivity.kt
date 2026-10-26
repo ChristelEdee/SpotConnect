@@ -18,11 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.example.spotconnect.screens.LogInScreen
+import com.example.spotconnect.ui.Login.LogInScreen
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.spotconnect.ui.History.HistoryScreen
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 
 class MainActivity : ComponentActivity() {
@@ -42,7 +43,7 @@ fun RootNavigation() {
     val rootNavController = rememberNavController()
     NavHost(navController = rootNavController, startDestination = "Login") {
         composable("Login") {
-            LoginScreen(
+            LogInScreen(
                 onLoginClick = {
                     rootNavController.navigate("Main") {
                         popUpTo("Login") { inclusive = true }
@@ -64,7 +65,7 @@ sealed class BottomNavItem(
 
     data object ScreenB : BottomNavItem("screen_b", "Screen B")
 
-    data object ScreenC : BottomNavItem("screen_c", "Screen C")
+    data object History : BottomNavItem("history", "History")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,7 +86,7 @@ fun MainScreen() {
                     listOf(
                         BottomNavItem.ScreenA,
                         BottomNavItem.ScreenB,
-                        BottomNavItem.ScreenC,
+                        BottomNavItem.History,
                     )
                 items.forEach { item ->
                     NavigationBarItem(
@@ -113,7 +114,7 @@ fun MainScreen() {
         ) {
             composable(BottomNavItem.ScreenA.route) { DummyScreen(BottomNavItem.ScreenA.label) }
             composable(BottomNavItem.ScreenB.route) { DummyScreen(BottomNavItem.ScreenB.label) }
-            composable(BottomNavItem.ScreenC.route) { DummyScreen(BottomNavItem.ScreenC.label) }
+            composable(BottomNavItem.History.route) { HistoryScreen() }
         }
     }
 }
