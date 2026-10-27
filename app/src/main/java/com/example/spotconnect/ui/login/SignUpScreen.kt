@@ -39,8 +39,8 @@ import com.example.spotconnect.requiredPermissions
 @Composable
 fun SignUpScreen(
     modifier: Modifier = Modifier,
-    onSignUp: () -> Unit,
-    onLogInClick: () -> Unit,
+    onSignUpClick: () -> Unit = {},
+    onLoginClick: () -> Unit = {},
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
@@ -52,7 +52,7 @@ fun SignUpScreen(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) { _ ->
             // Continue whether the user granted or denied; the app should still work without them
-            onSignUp()
+            onSignUpClick()
         }
 
     SignUpScreen(
@@ -65,7 +65,7 @@ fun SignUpScreen(
         onSignUp = {
             // TODO: create the account here
             val perms = requiredPermissions()
-            if (perms.isNotEmpty()) permissionLauncher.launch(perms) else onSignUp()
+            if (perms.isNotEmpty()) permissionLauncher.launch(perms) else onSignUpClick()
         },
         onLogInClick = onLogInClick,
     )

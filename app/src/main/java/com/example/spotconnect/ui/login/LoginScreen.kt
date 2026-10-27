@@ -51,7 +51,7 @@ fun LogInScreen(
         setUsername = { username = it },
         setPassword = { password = it },
         onLogin = onLoginClick,
-        onSignUpClick = onSignUpClick,
+        onSignUp = onSignUpClick,
     )
 }
 
@@ -62,7 +62,7 @@ fun LogInScreen(
     setUsername: (String) -> Unit,
     setPassword: (String) -> Unit,
     onLogin: () -> Unit,
-    onSignUpClick: () -> Unit,
+    onSignUp: () -> Unit,
 ) {
     Column(
         modifier =
@@ -78,7 +78,7 @@ fun LogInScreen(
         UsernameField(username, setUsername)
         PasswordField(password, setPassword)
         LogInButton(username, password, onLogin)
-        SignUpOption(onSignUpClick)
+        SignUpOption(onSignUp)
     }
 }
 
@@ -159,7 +159,7 @@ fun PasswordField(
 }
 
 @Composable
-fun SignUpOption(onSignUpClick: () -> Unit) {
+fun SignUpOption(onSignUp: () -> Unit) {
     Spacer(
         modifier =
             Modifier
@@ -177,7 +177,7 @@ fun SignUpOption(onSignUpClick: () -> Unit) {
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.clickable { onSignUpClick() },
+            modifier = Modifier.clickable { onSignUp() },
         )
     }
 }
