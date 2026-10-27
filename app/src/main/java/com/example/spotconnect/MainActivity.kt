@@ -59,7 +59,7 @@ fun RootNavigation() {
             )
         }
         composable("SignUp") {
-            com.example.spotconnect.ui.login.SignUpScreen(
+            SignUpScreen(
                 onSignUpClick = {
                     rootNavController.navigate("Main") {
                         popUpTo(0) { inclusive = true }
