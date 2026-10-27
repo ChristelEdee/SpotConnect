@@ -23,12 +23,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.spotconnect.ui.history.HistoryScreen
-import com.example.spotconnect.ui.login.LogInScreen
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import com.example.spotconnect.ui.history.HistoryScreen
 import com.example.spotconnect.ui.home.HomeScreen
 import com.example.spotconnect.ui.login.LogInScreen
 import com.example.spotconnect.ui.theme.SpotConnectTheme
