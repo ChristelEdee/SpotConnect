@@ -24,6 +24,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.spotconnect.ui.history.HistoryScreen
 import com.example.spotconnect.ui.login.LogInScreen
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.spotconnect.ui.history.HistoryScreen
+import com.example.spotconnect.ui.home.HomeScreen
+import com.example.spotconnect.ui.login.LogInScreen
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 
 class MainActivity : ComponentActivity() {
@@ -129,6 +136,113 @@ fun MainScreen() {
         ) {
             composable(BottomNavItem.ScreenA.route) { DummyScreen(BottomNavItem.ScreenA.label) }
             composable(BottomNavItem.ScreenB.route) { DummyScreen(BottomNavItem.ScreenB.label) }
+            composable(BottomNavItem.History.route) { HistoryScreen() }
+        }
+    }
+}
+
+@Composable
+fun DummyScreen(name: String) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(text = name, style = MaterialTheme.typography.headlineLarge)
+                RootNavigation()
+            }
+        }
+    }
+}
+
+@Composable
+fun RootNavigation() {
+    val rootNavController = rememberNavController()
+    NavHost(navController = rootNavController, startDestination = "Login") {
+        composable("Login") {
+            LogInScreen(
+                onLoginClick = {
+                    rootNavController.navigate("Main") {
+                        popUpTo("Login") { inclusive = true }
+                    }
+                },
+                onSignUpClick = {
+                    rootNavController.navigate("SignUp")
+                },
+            )
+        }
+        composable("SignUp") {
+            com.example.spotconnect.ui.login.SignUpScreen(
+                onSignUpClick = {
+                    rootNavController.navigate("Main") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
+                onLoginClick = {
+                    rootNavController.popBackStack()
+                },
+            )
+        }
+        composable("Main") {
+            MainScreen()
+        }
+    }
+}
+
+sealed class BottomNavItem(
+    val route: String,
+    val label: String,
+) {
+    data object Home : BottomNavItem("home", "Home")
+
+    data object Social : BottomNavItem("social", "Social")
+
+    data object History : BottomNavItem("history", "History")
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MainScreen() {
+    val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(title = { Text("SpotConnect") })
+        },
+        bottomBar = {
+            NavigationBar {
+                val items =
+                    listOf(
+                        BottomNavItem.Home,
+                        BottomNavItem.Social,
+                        BottomNavItem.History,
+                    )
+                items.forEach { item ->
+                    NavigationBarItem(
+                        selected = currentRoute == item.route,
+                        onClick = {
+                            navController.navigate(item.route) {
+                                popUpTo(navController.graph.startDestinationId) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = { Text(item.label.take(1)) },
+                        label = { Text(item.label) },
+                    )
+                }
+            }
+        },
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = BottomNavItem.Home.route,
+            modifier = Modifier.padding(innerPadding),
+        ) {
+            composable(BottomNavItem.Home.route) { HomeScreen() }
+            // Placeholder until the Social screen (issue #11) is built.
+            composable(BottomNavItem.Social.route) { DummyScreen(BottomNavItem.Social.label) }
             composable(BottomNavItem.History.route) { HistoryScreen() }
         }
     }
