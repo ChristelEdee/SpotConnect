@@ -40,7 +40,7 @@ import com.example.spotconnect.requiredPermissions
 fun SignUpScreen(
     modifier: Modifier = Modifier,
     onSignUpClick: () -> Unit = {},
-    onLoginClick: () -> Unit = {},
+    onLogInClick: () -> Unit = {},
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }

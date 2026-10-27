@@ -58,7 +58,7 @@ fun RootNavigation() {
         }
         composable("SignUp") {
             SignUpScreen(
-                onSignUp = {
+                onSignUpClick = {
                     rootNavController.navigate("Main") {
                         popUpTo("LogIn") { inclusive = true }
                     }
