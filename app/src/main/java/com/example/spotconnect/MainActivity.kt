@@ -144,8 +144,6 @@ fun DummyScreen(name: String) {
     }
 }
 
-
-
 /*
  * Builds the list of runtime permissions to request, based on the device's Android version.
  *
