@@ -1,5 +1,7 @@
 package com.example.spotconnect.ui.login
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.spotconnect.requiredPermissions
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 
 @Composable
@@ -45,6 +48,15 @@ fun SignUpScreen(
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
 
+    // Permissions handling
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions(),
+        ) { _ ->
+            // Continue whether the user granted or denied; the app should still work without them
+            onSignUpClick()
+        }
+
     SignUpScreen(
         email,
         username,
@@ -52,7 +64,11 @@ fun SignUpScreen(
         setEmail = { email = it },
         setUsername = { username = it },
         setPassword = { password = it },
-        onSignUp = onSignUpClick,
+        onSignUp = {
+            // TODO: create the account here
+            val perms = requiredPermissions()
+            if (perms.isNotEmpty()) permissionLauncher.launch(perms) else onSignUpClick()
+        },
         onLoginClick = onLoginClick,
     )
 }
