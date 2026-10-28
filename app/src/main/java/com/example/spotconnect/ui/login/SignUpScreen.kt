@@ -67,7 +67,7 @@ fun SignUpScreen(
             val perms = requiredPermissions()
             if (perms.isNotEmpty()) permissionLauncher.launch(perms) else onSignUpClick()
         },
-        onLoginClick = onLoginClick
+        onLoginClick = onLogInClick,
     )
 }
 

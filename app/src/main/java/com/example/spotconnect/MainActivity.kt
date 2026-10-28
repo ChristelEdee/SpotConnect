@@ -65,7 +65,7 @@ fun RootNavigation() {
                         popUpTo(0) { inclusive = true }
                     }
                 },
-                onLoginClick = {
+                onLogInClick = {
                     rootNavController.popBackStack()
                 },
             )
