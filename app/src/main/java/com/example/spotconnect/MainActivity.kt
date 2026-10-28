@@ -63,7 +63,9 @@ fun RootNavigation() {
                         popUpTo("LogIn") { inclusive = true }
                     }
                 },
-                onLogInClick = { rootNavController.popBackStack() },
+                onLogInClick = {
+                    rootNavController.popBackStack()
+                },
             )
         }
         composable("Main") {
