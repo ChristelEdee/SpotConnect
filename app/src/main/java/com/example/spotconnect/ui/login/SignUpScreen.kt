@@ -100,10 +100,14 @@ fun SignUpScreen(
             if (perms.isNotEmpty()) permissionLauncher.launch(perms) else onSignUpClick()
         },
 <<<<<<< HEAD
+<<<<<<< HEAD
         onLogInClick = onLogInClick,
 =======
         onLoginClick = onLoginClick
 >>>>>>> b2f35fe (Implemented the permissions + updated a bit of the navigation between login and sign up screen)
+=======
+        onLoginClick = onLogInClick,
+>>>>>>> 89f6304 (Resolved merge errors)
     )
 }
 
