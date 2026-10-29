@@ -94,7 +94,7 @@ fun SignUpScreen(
                         signUpError = task.exception?.message ?: "Sign up failed"
                     }
                 }
-                
+
             val perms = requiredPermissions()
             if (perms.isNotEmpty()) permissionLauncher.launch(perms) else onSignUpClick()
         },
