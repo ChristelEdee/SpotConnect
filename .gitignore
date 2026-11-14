@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Local planning notes, kept out of commits
+/docs/data-layer-plan.md

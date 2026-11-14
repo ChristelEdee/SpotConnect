@@ -8,6 +8,7 @@ class SpotConnectApp : Application() {
     val db: SpotConnectDatabase by lazy {
         Room
             .databaseBuilder<SpotConnectDatabase>(this, "spotconnect.db")
+            .addMigrations(SpotConnectDatabase.MIGRATION_1_2)
             .build()
     }
 }
