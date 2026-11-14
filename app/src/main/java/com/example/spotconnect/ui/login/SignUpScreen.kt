@@ -129,7 +129,7 @@ fun SignUpScreen(
         Header()
 
         EmailField(email, setEmail)
-        EmailField(username, setUsername)
+        UsernameField(username, setUsername)
         PasswordField(password, setPassword)
         if (signUpError != null) {
             Text(
@@ -152,6 +152,33 @@ fun EmailField(
         value = email,
         onValueChange = setEmail,
         placeholder = { Text(text = "enter email...", fontSize = 30.sp) },
+        textStyle = TextStyle(fontSize = 30.sp),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().border(1.dp, Color.Green, RoundedCornerShape(12.dp)),
+        colors =
+            TextFieldDefaults.colors(
+                focusedIndicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                unfocusedIndicatorColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
+    )
+
+    Spacer(
+        modifier =
+            Modifier
+                .height(20.dp)
+                .width(20.dp),
+    )
+}
+
+@Composable
+fun UsernameField(
+    username: String,
+    setUsername: (String) -> Unit,
+) {
+    TextField(
+        value = username,
+        onValueChange = setUsername,
+        placeholder = { Text(text = "enter username...", fontSize = 30.sp) },
         textStyle = TextStyle(fontSize = 30.sp),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth().border(1.dp, Color.Green, RoundedCornerShape(12.dp)),
