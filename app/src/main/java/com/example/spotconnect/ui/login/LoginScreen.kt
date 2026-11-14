@@ -22,21 +22,26 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.spotconnect.SpotConnectApp
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
+import kotlinx.coroutines.launch
 
 @Composable
 fun LogInScreen(
@@ -49,6 +54,9 @@ fun LogInScreen(
     var loginError by rememberSaveable { mutableStateOf<String?>(null) }
     var isLoggingIn by rememberSaveable { mutableStateOf(false) }
     val auth = Firebase.auth
+    val context = LocalContext.current
+    val userRepository = remember(context) { (context.applicationContext as SpotConnectApp).users }
+    val scope = rememberCoroutineScope()
 
     LogInScreen(
         modifier = modifier,
@@ -66,10 +74,18 @@ fun LogInScreen(
             auth
                 .signInWithEmailAndPassword(email, password)
                 .addOnCompleteListener { task ->
-                    isLoggingIn = false
                     if (task.isSuccessful) {
-                        onLoginClick()
+                        val user = auth.currentUser
+                        scope.launch {
+                            // Accounts created before profiles existed get one the first time they log in.
+                            if (user != null) {
+                                userRepository.ensureProfile(user.uid, user.displayName, user.email)
+                            }
+                            isLoggingIn = false
+                            onLoginClick()
+                        }
                     } else {
+                        isLoggingIn = false
                         loginError = task.exception?.message ?: "Login failed"
                     }
                 }
