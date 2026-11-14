@@ -14,6 +14,7 @@
     <string name="home_steps_permission_denied">Step counting is off. You can turn on Physical activity for SpotConnect in your phone\'s settings.</string>
     <string name="home_steps_open_settings">Open settings</string>
     <string name="home_steps_sensor_unavailable">This phone doesn\'t have a step counter, so your steps can\'t be counted.</string>
+    <string name="home_steps_sign_in">Sign in to count your steps.</string>
     <string name="home_step_chart_placeholder">Step chart</string>
     <plurals name="home_spots_crossed">
         <item quantity="one">You\'ve crossed %1$d other Spot recently!</item>

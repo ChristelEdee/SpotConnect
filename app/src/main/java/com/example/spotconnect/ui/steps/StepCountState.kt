@@ -19,9 +19,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.spotconnect.data.steps.LOCAL_USER_ID
+import com.example.spotconnect.SpotConnectApp
+import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.data.steps.StepCounterRepository
-import com.google.firebase.auth.FirebaseAuth
 
 /** What a screen should show for today's steps. */
 sealed interface StepCountStatus {
@@ -33,6 +33,9 @@ sealed interface StepCountStatus {
 
     /** The phone has no step counter sensor. */
     data object SensorUnavailable : StepCountStatus
+
+    /** Nobody is signed in, so there is no one to count the steps for. */
+    data object NotSignedIn : StepCountStatus
 
     data class Counting(
         val steps: Int,
@@ -57,10 +60,13 @@ class StepCountState(
 @Composable
 fun rememberStepCountState(): StepCountState {
     val context = LocalContext.current
+    val session: SessionProvider = remember(context) { (context.applicationContext as SpotConnectApp).session }
+    val userId by session.userIdFlow.collectAsStateWithLifecycle(initialValue = session.currentUserId)
+
+    // A different account gets its own repository, so steps are never credited to the previous user.
     val repository =
-        remember(context) {
-            val userId = FirebaseAuth.getInstance().currentUser?.uid ?: LOCAL_USER_ID
-            StepCounterRepository.create(context.applicationContext, userId)
+        remember(context, userId) {
+            userId?.let { StepCounterRepository.create(context.applicationContext, it) }
         }
 
     var hasPermission by remember { mutableStateOf(hasActivityRecognitionPermission(context)) }
@@ -79,15 +85,19 @@ fun rememberStepCountState(): StepCountState {
     }
 
     val status =
-        when {
-            !repository.isSensorAvailable -> StepCountStatus.SensorUnavailable
-            !hasPermission && wasRefused -> StepCountStatus.PermissionDenied
-            !hasPermission -> StepCountStatus.PermissionNeeded
-            else -> {
-                val stepsFlow = remember(repository) { repository.todaySteps() }
-                val initialSteps = remember(repository) { repository.lastKnownStepsToday() }
-                val steps by stepsFlow.collectAsStateWithLifecycle(initialValue = initialSteps)
-                StepCountStatus.Counting(steps)
+        if (repository == null) {
+            StepCountStatus.NotSignedIn
+        } else {
+            when {
+                !repository.isSensorAvailable -> StepCountStatus.SensorUnavailable
+                !hasPermission && wasRefused -> StepCountStatus.PermissionDenied
+                !hasPermission -> StepCountStatus.PermissionNeeded
+                else -> {
+                    val stepsFlow = remember(repository) { repository.todaySteps() }
+                    val initialSteps = remember(repository) { repository.lastKnownStepsToday() }
+                    val steps by stepsFlow.collectAsStateWithLifecycle(initialValue = initialSteps)
+                    StepCountStatus.Counting(steps)
+                }
             }
         }
 
