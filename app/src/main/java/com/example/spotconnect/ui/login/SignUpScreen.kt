@@ -37,6 +37,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.spotconnect.requiredPermissions
 import com.example.spotconnect.ui.theme.SpotConnectTheme
+import androidx.compose.material3.CircularProgressIndicator
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import com.google.firebase.auth.userProfileChangeRequest
 
 @Composable
 fun SignUpScreen(
@@ -47,6 +51,10 @@ fun SignUpScreen(
     var email by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var signUpError by rememberSaveable { mutableStateOf<String?>(null) }
+    var isSigningUp by rememberSaveable { mutableStateOf(false) }
+
+    val auth = Firebase.auth
 
     // Permissions handling
     val permissionLauncher =
@@ -61,11 +69,29 @@ fun SignUpScreen(
         email,
         username,
         password,
+        signUpError = signUpError,
+        isSigningUp = isSigningUp,
         setEmail = { email = it },
         setUsername = { username = it },
         setPassword = { password = it },
         onSignUp = {
-            // TODO: create the account here
+            signUpError = null
+            isSigningUp = true
+            auth.createUserWithEmailAndPassword(email, password)
+                .addOnCompleteListener { task ->
+                    isSigningUp = false
+                    if (task.isSuccessful) {
+                        // Optionally set the display name here via UserProfileChangeRequest
+                        val user = auth.currentUser
+                        val profileUpdates = com.google.firebase.auth.userProfileChangeRequest {
+                            displayName = username
+                        }
+                        user?.updateProfile(profileUpdates)
+                        onSignUpClick()
+                    } else {
+                        signUpError = task.exception?.message ?: "Sign up failed"
+                    }
+                }
             val perms = requiredPermissions()
             if (perms.isNotEmpty()) permissionLauncher.launch(perms) else onSignUpClick()
         },
@@ -78,6 +104,8 @@ fun SignUpScreen(
     email: String,
     username: String,
     password: String,
+    signUpError: String?,
+    isSigningUp: Boolean,
     setEmail: (String) -> Unit,
     setUsername: (String) -> Unit,
     setPassword: (String) -> Unit,
@@ -96,21 +124,28 @@ fun SignUpScreen(
         Header()
 
         EmailField(email, setEmail)
-        UsernameField(username, setUsername)
+        EmailField(username, setUsername)
         PasswordField(password, setPassword)
-        SignUpButton(email, username, password, onSignUp)
+        if (signUpError != null) {
+            Text(
+                text = signUpError,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+        SignUpButton(email, username, password, isSigningUp, onSignUp)
         LogInOption(onLoginClick)
     }
 }
 
 @Composable
 fun EmailField(
-    username: String,
-    setUsername: (String) -> Unit,
+    email: String,
+    setEmail: (String) -> Unit,
 ) {
     TextField(
-        value = username,
-        onValueChange = setUsername,
+        value = email,
+        onValueChange = setEmail,
         placeholder = { Text(text = "enter email...", fontSize = 30.sp) },
         textStyle = TextStyle(fontSize = 30.sp),
         shape = RoundedCornerShape(12.dp),
@@ -135,11 +170,12 @@ fun SignUpButton(
     email: String,
     username: String,
     password: String,
+    isSigningUp: Boolean,
     onSignUp: () -> Unit,
 ) {
     Button(
         onClick = onSignUp,
-        enabled = email.isNotBlank() && username.isNotBlank() && password.isNotBlank(),
+        enabled = email.isNotBlank() && username.isNotBlank() && password.isNotBlank() && !isSigningUp,
         modifier = Modifier.width(150.dp).padding(top = 16.dp),
         colors =
             ButtonDefaults.buttonColors(
@@ -147,7 +183,15 @@ fun SignUpButton(
                 contentColor = Color.White,
             ),
     ) {
-        Text(text = "Sign Up", fontSize = 20.sp)
+        if (isSigningUp) {
+            CircularProgressIndicator(
+                modifier = Modifier.height(20.dp).width(20.dp),
+                color = Color.White,
+                strokeWidth = 2.dp
+            )
+        } else {
+            Text(text = "Sign Up", fontSize = 20.sp)
+        }
     }
 }
 
@@ -184,6 +228,17 @@ fun LogInOption(onLoginClick: () -> Unit) {
 @Composable
 fun SignUpScreenPreview() {
     SpotConnectTheme {
-        SignUpScreen()
+        SignUpScreen(
+            email = "",
+            username = "",
+            password = "",
+            signUpError = null,
+            isSigningUp = false,
+            setEmail = {},
+            setUsername = {},
+            setPassword = {},
+            onSignUp = {},
+            onLoginClick = {}
+        )
     }
 }

@@ -35,6 +35,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.spotconnect.ui.theme.SpotConnectTheme
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 
 @Composable
 fun LogInScreen(
@@ -42,42 +44,71 @@ fun LogInScreen(
     onLoginClick: () -> Unit = {},
     onSignUpClick: () -> Unit = {},
 ) {
-    var username by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var loginError by rememberSaveable { mutableStateOf<String?>(null) }
+    var isLoggingIn by rememberSaveable { mutableStateOf(false) }
+    val auth = Firebase.auth
 
     LogInScreen(
-        username,
-        password,
-        setUsername = { username = it },
+        modifier = modifier,
+        email = email,
+        password = password,
+        loginError = loginError,
+        isLoggingIn = isLoggingIn,
+        setEmail = {
+            email = it
+        },
         setPassword = { password = it },
-        onLogin = onLoginClick,
+        onLogin = {
+            loginError = null
+            isLoggingIn = true
+            auth.signInWithEmailAndPassword(email, password)
+                .addOnCompleteListener { task ->
+                    isLoggingIn = false
+                    if (task.isSuccessful) {
+                        onLoginClick()
+                    } else {
+                        loginError = task.exception?.message ?: "Login failed"
+                    }
+                }
+        },
         onSignUp = onSignUpClick,
     )
 }
 
 @Composable
 fun LogInScreen(
-    username: String,
+    modifier: Modifier = Modifier,
+    email: String,
     password: String,
-    setUsername: (String) -> Unit,
+    loginError: String?,
+    isLoggingIn: Boolean,
+    setEmail: (String) -> Unit,
     setPassword: (String) -> Unit,
     onLogin: () -> Unit,
     onSignUp: () -> Unit,
 ) {
     Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xE4D1E7CE), Color(0xFFACDCAC))))
-                .padding(16.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xE4D1E7CE), Color(0xFFACDCAC))))
+            .padding(16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Header()
 
-        UsernameField(username, setUsername)
+        LoginEmailField(email, setEmail)
         PasswordField(password, setPassword)
-        LogInButton(username, password, onLogin)
+        if (loginError != null) {
+            Text(
+                text = loginError,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+        LogInButton(email, password, isLoggingIn, onLogin)
         SignUpOption(onSignUp)
     }
 }
@@ -111,14 +142,14 @@ fun Header() {
 }
 
 @Composable
-fun UsernameField(
-    username: String,
-    setUsername: (String) -> Unit,
+fun LoginEmailField(
+    email: String,
+    setEmail: (String) -> Unit,
 ) {
     TextField(
-        value = username,
-        onValueChange = setUsername,
-        placeholder = { Text(text = "enter username...", fontSize = 30.sp) },
+        value = email,
+        onValueChange = setEmail,
+        placeholder = { Text(text = "enter email...", fontSize = 30.sp) },
         textStyle = TextStyle(fontSize = 30.sp),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth().border(1.dp, Color.Green, RoundedCornerShape(12.dp)),
@@ -186,11 +217,12 @@ fun SignUpOption(onSignUp: () -> Unit) {
 fun LogInButton(
     username: String,
     password: String,
+    isLoggingIn: Boolean,
     onLogin: () -> Unit,
 ) {
     Button(
         onClick = onLogin,
-        enabled = username.isNotBlank() && password.isNotBlank(),
+        enabled = username.isNotBlank() && password.isNotBlank() && !isLoggingIn,
         modifier = Modifier.width(150.dp).padding(top = 16.dp),
         colors =
             ButtonDefaults.buttonColors(
@@ -198,7 +230,15 @@ fun LogInButton(
                 contentColor = Color.White,
             ),
     ) {
-        Text(text = "Log In", fontSize = 20.sp)
+        if (isLoggingIn) {
+            androidx.compose.material3.CircularProgressIndicator(
+                modifier = Modifier.height(20.dp).width(20.dp),
+                color = Color.White,
+                strokeWidth = 2.dp
+            )
+        } else {
+            Text(text = "Log In", fontSize = 20.sp)
+        }
     }
 }
 
@@ -206,6 +246,15 @@ fun LogInButton(
 @Composable
 fun LoginScreenPreview() {
     SpotConnectTheme {
-        LogInScreen()
+        LogInScreen(
+            email = "",
+            password = "",
+            loginError = null,
+            isLoggingIn = false,
+            setEmail = {},
+            setPassword = {},
+            onLogin = {},
+            onSignUp = {},
+        )
     }
 }
