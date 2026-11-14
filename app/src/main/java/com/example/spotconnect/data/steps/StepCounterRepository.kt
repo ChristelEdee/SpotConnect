@@ -12,9 +12,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Used as the owner of the daily activity until the user is signed in. */
-const val LOCAL_USER_ID = "local-user"
-
 /**
  * Today's step count for one user.
  *

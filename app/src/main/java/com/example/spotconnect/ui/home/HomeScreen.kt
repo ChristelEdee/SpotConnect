@@ -145,6 +145,9 @@ private fun StepsSection(
 
             StepCountStatus.SensorUnavailable ->
                 StepCountMessage(message = stringResource(R.string.home_steps_sensor_unavailable))
+
+            StepCountStatus.NotSignedIn ->
+                StepCountMessage(message = stringResource(R.string.home_steps_sign_in))
         }
     }
 }
