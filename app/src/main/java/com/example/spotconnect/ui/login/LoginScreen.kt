@@ -63,7 +63,8 @@ fun LogInScreen(
         onLogin = {
             loginError = null
             isLoggingIn = true
-            auth.signInWithEmailAndPassword(email, password)
+            auth
+                .signInWithEmailAndPassword(email, password)
                 .addOnCompleteListener { task ->
                     isLoggingIn = false
                     if (task.isSuccessful) {
@@ -90,10 +91,11 @@ fun LogInScreen(
     onSignUp: () -> Unit,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xE4D1E7CE), Color(0xFFACDCAC))))
-            .padding(16.dp),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color(0xE4D1E7CE), Color(0xFFACDCAC))))
+                .padding(16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -105,7 +107,7 @@ fun LogInScreen(
             Text(
                 text = loginError,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
         LogInButton(email, password, isLoggingIn, onLogin)
@@ -234,7 +236,7 @@ fun LogInButton(
             androidx.compose.material3.CircularProgressIndicator(
                 modifier = Modifier.height(20.dp).width(20.dp),
                 color = Color.White,
-                strokeWidth = 2.dp
+                strokeWidth = 2.dp,
             )
         } else {
             Text(text = "Log In", fontSize = 20.sp)

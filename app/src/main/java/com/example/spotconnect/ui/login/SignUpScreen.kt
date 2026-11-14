@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -37,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.spotconnect.requiredPermissions
 import com.example.spotconnect.ui.theme.SpotConnectTheme
-import androidx.compose.material3.CircularProgressIndicator
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.auth.userProfileChangeRequest
@@ -78,17 +78,19 @@ fun SignUpScreen(
         onSignUp = {
             signUpError = null
             isSigningUp = true
-            auth.createUserWithEmailAndPassword(email, password)
+            auth
+                .createUserWithEmailAndPassword(email, password)
                 .addOnCompleteListener { task ->
                     isSigningUp = false
                     if (task.isSuccessful) {
                         // Optionally set the display name here via UserProfileChangeRequest
                         val user = auth.currentUser
-                        val profileUpdates = userProfileChangeRequest {
-                            displayName = username
-                        }
+                        val profileUpdates =
+                            userProfileChangeRequest {
+                                displayName = username
+                            }
                         user?.updateProfile(profileUpdates)
-                        
+
                         val perms = requiredPermissions()
                         if (perms.isNotEmpty()) {
                             permissionLauncher.launch(perms)
@@ -119,10 +121,11 @@ fun SignUpScreen(
     onLoginClick: () -> Unit,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xE4D1E7CE), Color(0xFFACDCAC))))
-            .padding(16.dp),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color(0xE4D1E7CE), Color(0xFFACDCAC))))
+                .padding(16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -135,7 +138,7 @@ fun SignUpScreen(
             Text(
                 text = signUpError,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
         SignUpButton(email, username, password, isSigningUp, onSignUp)
@@ -219,7 +222,7 @@ fun SignUpButton(
             CircularProgressIndicator(
                 modifier = Modifier.height(20.dp).width(20.dp),
                 color = Color.White,
-                strokeWidth = 2.dp
+                strokeWidth = 2.dp,
             )
         } else {
             Text(text = "Sign Up", fontSize = 20.sp)
@@ -270,7 +273,7 @@ fun SignUpScreenPreview() {
             setUsername = {},
             setPassword = {},
             onSignUp = {},
-            onLoginClick = {}
+            onLoginClick = {},
         )
     }
 }
