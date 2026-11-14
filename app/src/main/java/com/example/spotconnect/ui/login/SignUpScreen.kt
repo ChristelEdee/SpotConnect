@@ -66,9 +66,10 @@ fun SignUpScreen(
         }
 
     SignUpScreen(
-        email,
-        username,
-        password,
+        modifier = modifier,
+        email = email,
+        username = username,
+        password = password,
         signUpError = signUpError,
         isSigningUp = isSigningUp,
         setEmail = { email = it },
@@ -83,17 +84,21 @@ fun SignUpScreen(
                     if (task.isSuccessful) {
                         // Optionally set the display name here via UserProfileChangeRequest
                         val user = auth.currentUser
-                        val profileUpdates = com.google.firebase.auth.userProfileChangeRequest {
+                        val profileUpdates = userProfileChangeRequest {
                             displayName = username
                         }
                         user?.updateProfile(profileUpdates)
-                        onSignUpClick()
+                        
+                        val perms = requiredPermissions()
+                        if (perms.isNotEmpty()) {
+                            permissionLauncher.launch(perms)
+                        } else {
+                            onSignUpClick()
+                        }
                     } else {
                         signUpError = task.exception?.message ?: "Sign up failed"
                     }
                 }
-            val perms = requiredPermissions()
-            if (perms.isNotEmpty()) permissionLauncher.launch(perms) else onSignUpClick()
         },
         onLoginClick = onLoginClick,
     )
@@ -101,6 +106,7 @@ fun SignUpScreen(
 
 @Composable
 fun SignUpScreen(
+    modifier: Modifier = Modifier,
     email: String,
     username: String,
     password: String,
@@ -113,11 +119,10 @@ fun SignUpScreen(
     onLoginClick: () -> Unit,
 ) {
     Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xE4D1E7CE), Color(0xFFACDCAC))))
-                .padding(16.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xE4D1E7CE), Color(0xFFACDCAC))))
+            .padding(16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
