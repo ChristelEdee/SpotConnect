@@ -1,0 +1,64 @@
+package com.example.spotconnect.ui.viewmodels
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.spotconnect.data.local.HomeDataSource
+import com.example.spotconnect.data.local.User
+import com.example.spotconnect.data.session.SessionProvider
+import com.example.spotconnect.ui.home.HomeSummary
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
+import java.util.Calendar
+
+/** Observes Home's cached goal and recent encounters for the signed-in account. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModel(
+    source: HomeDataSource,
+    session: SessionProvider,
+    recentWindowStart: () -> Long = ::startOfRecentWindow,
+) : ViewModel() {
+    private val emptySummary = HomeSummary(User.DEFAULT_DAILY_STEP_GOAL, 0)
+
+    /** Database observations stop when Home has no active UI collectors. */
+    val summary =
+        session.userIdFlow
+            .onStart { emit(session.currentUserId) }
+            .distinctUntilChanged()
+            .flatMapLatest { userId ->
+                if (userId == null) {
+                    flowOf(emptySummary)
+                } else {
+                    combine(
+                        source.watchProfile(userId).onStart { emit(null) },
+                        source.watchEncounterCountSince(userId, recentWindowStart()).onStart { emit(0) },
+                    ) { profile, count ->
+                        HomeSummary(
+                            stepGoal = profile?.dailyStepGoal ?: User.DEFAULT_DAILY_STEP_GOAL,
+                            spotsCrossedRecently = count,
+                        )
+                    }.onStart { emit(emptySummary) }
+                }
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5000, replayExpirationMillis = 0),
+                initialValue = emptySummary,
+            )
+}
+
+/** Midnight six days ago, preserving the existing seven-day encounter window. */
+internal fun startOfRecentWindow(): Long =
+    Calendar
+        .getInstance()
+        .apply {
+            add(Calendar.DAY_OF_YEAR, -6)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
