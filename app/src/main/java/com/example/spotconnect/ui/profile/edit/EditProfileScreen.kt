@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,12 +27,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.spotconnect.ui.profile.ProfilePhoto
+import com.example.spotconnect.ui.theme.SpotConnectTheme
 import com.example.spotconnect.ui.viewmodels.BIO_LIMIT
 import com.example.spotconnect.ui.viewmodels.DISPLAY_NAME_LIMIT
 import com.example.spotconnect.ui.viewmodels.ProfileDetails
 import com.example.spotconnect.ui.viewmodels.bioError
 import com.example.spotconnect.ui.viewmodels.displayNameError
-import com.example.spotconnect.ui.theme.SpotConnectTheme
 
 /** Sets up the picture picker and validates the draft before drawing the edit form.
  * Selected pictures are passed to the caller; they are not uploaded here.
@@ -44,6 +45,8 @@ fun EditProfileScreen(
     onSave: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    isSaving: Boolean = false,
+    saveError: String? = null,
 ) {
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -51,18 +54,25 @@ fun EditProfileScreen(
         }
     val nameError = displayNameError(draft.displayName)
     val biographyError = bioError(draft.bio)
-    val pickPhoto = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val pickPhoto = { if (!isSaving) picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
-    EditProfileScreen(modifier, draft, pickPhoto, onChange, nameError, biographyError, onCancel, onSave)
+    EditProfileScreen(modifier, draft, pickPhoto, onChange, nameError, biographyError, onCancel, onSave, isSaving, saveError)
 }
-
 
 /** Draws the profile header, editable fields, and Save/Cancel buttons. */
 @Composable
-fun EditProfileScreen(modifier: Modifier, draft: ProfileDetails, pickPhoto: () -> Unit,
-                      onChange: (String, String) -> Unit, nameError: String?, biographyError: String?,
-                      onCancel: () -> Unit, onSave: () -> Unit)
-{
+fun EditProfileScreen(
+    modifier: Modifier,
+    draft: ProfileDetails,
+    pickPhoto: () -> Unit,
+    onChange: (String, String) -> Unit,
+    nameError: String?,
+    biographyError: String?,
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+    isSaving: Boolean = false,
+    saveError: String? = null,
+) {
     Column(
         modifier =
             modifier
@@ -80,36 +90,43 @@ fun EditProfileScreen(modifier: Modifier, draft: ProfileDetails, pickPhoto: () -
 
         HorizontalDivider()
 
-        DisplayNameField(draft, onChange, nameError)
-        BioField(draft, onChange, biographyError)
+        DisplayNameField(draft, onChange, nameError, !isSaving)
+        BioField(draft, onChange, biographyError, !isSaving)
+        saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (isSaving) CircularProgressIndicator()
 
-        EditProfileButtons(onCancel, onSave, nameError, biographyError)
+        EditProfileButtons(onCancel, onSave, nameError, biographyError, isSaving)
     }
 }
 
-
 /** Shows the draft picture and opens the picker when the photo or button is tapped. */
 @Composable
-fun ProfilePictureEditor(draft: ProfileDetails, pickPhoto: () -> Unit)
-{
+fun ProfilePictureEditor(
+    draft: ProfileDetails,
+    pickPhoto: () -> Unit,
+) {
     ProfilePhoto(draft, onClick = pickPhoto)
     TextButton(onClick = pickPhoto) { Text("Change photo") }
 }
 
 /** Shows the draft's display name and the read-only username in the header. */
 @Composable
-fun CurrentDisplayNameAndUsername(draft: ProfileDetails)
-{
+fun CurrentDisplayNameAndUsername(draft: ProfileDetails) {
     Text(draft.displayName.ifBlank { "Your display name" }, style = MaterialTheme.typography.headlineSmall)
     Text("@${draft.username}", color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** Edits the name while keeping the bio, and shows an error or character count below. */
 @Composable
-fun DisplayNameField(draft: ProfileDetails, onChange: (String, String) -> Unit, nameError: String?)
-{
+fun DisplayNameField(
+    draft: ProfileDetails,
+    onChange: (String, String) -> Unit,
+    nameError: String?,
+    enabled: Boolean = true,
+) {
     OutlinedTextField(
         value = draft.displayName,
+        enabled = enabled,
         onValueChange = { onChange(it, draft.bio) },
         label = { Text("Display name") },
         singleLine = true,
@@ -121,9 +138,15 @@ fun DisplayNameField(draft: ProfileDetails, onChange: (String, String) -> Unit, 
 
 /** Edits the bio while keeping the name, and shows an error or character count below. */
 @Composable
-fun BioField(draft: ProfileDetails, onChange: (String, String) -> Unit, biographyError: String?){
+fun BioField(
+    draft: ProfileDetails,
+    onChange: (String, String) -> Unit,
+    biographyError: String?,
+    enabled: Boolean = true,
+) {
     OutlinedTextField(
         value = draft.bio,
+        enabled = enabled,
         onValueChange = { onChange(draft.displayName, it) },
         label = { Text("Bio") },
         minLines = 4,
@@ -135,26 +158,29 @@ fun BioField(draft: ProfileDetails, onChange: (String, String) -> Unit, biograph
 
 /** Provides Cancel and Save actions; Save is disabled while either field has an error. */
 @Composable
-fun EditProfileButtons(onCancel: () -> Unit, onSave: () -> Unit, nameError: String?, biographyError: String?){
-
+fun EditProfileButtons(
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+    nameError: String?,
+    biographyError: String?,
+    isSaving: Boolean = false,
+) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Cancel changes
+        TextButton(onClick = onCancel, enabled = !isSaving, modifier = Modifier.weight(1f)) { Text("Cancel", fontSize = 20.sp) }
 
-        //Cancel changes
-        TextButton(onClick = onCancel, modifier = Modifier.weight(1f)) { Text("Cancel", fontSize = 20.sp) }
-
-        //Save changes
-        Button(onClick = onSave, enabled = nameError == null && biographyError == null, modifier = Modifier.weight(1f)) {
-            Text("Save changes", fontSize = 20.sp)
+        // Save changes
+        Button(onClick = onSave, enabled = !isSaving && nameError == null && biographyError == null, modifier = Modifier.weight(1f)) {
+            Text(if (isSaving) "Saving…" else "Save changes", fontSize = 20.sp)
         }
     }
 }
-
 
 @Preview(showBackground = true)
 @Composable
 private fun EditProfilePreview() {
     SpotConnectTheme {
-        Surface { EditProfileScreen(ProfileDetails(), { _, _ -> }, {}, {}, {}) }
+        Surface { EditProfileScreen(ProfileDetails("Alex Morgan", "alexmorgan", "Enjoying the outdoors."), { _, _ -> }, {}, {}, {}) }
     }
 }
 
@@ -167,4 +193,3 @@ private fun EditProfileErrorsPreview() {
         }
     }
 }
-

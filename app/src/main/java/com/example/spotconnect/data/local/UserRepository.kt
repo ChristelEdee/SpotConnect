@@ -1,5 +1,6 @@
 package com.example.spotconnect.data.local
 
+import androidx.room.withTransaction
 import com.example.spotconnect.data.remote.UserRemoteSource
 import com.example.spotconnect.data.remote.UsernameClaimRemoteSource
 import com.example.spotconnect.data.sync.SyncQueue
@@ -37,7 +38,30 @@ class UserRepository(
     private val syncQueue: SyncQueue,
     private val remoteUsers: UserRemoteSource,
     private val usernameClaims: UsernameClaimRemoteSource,
+    private val database: SpotConnectDatabase,
 ) {
+    /** Saves only editable fields and queues the cloud update in the same transaction. */
+    suspend fun updateProfile(
+        userId: String,
+        displayName: String,
+        bio: String,
+        photoUrl: String?,
+    ) = database.withTransaction {
+        val current = checkNotNull(userDao.getUser(userId)) { "Profile is not available yet." }
+        userDao.saveUser(current.copy(displayName = displayName, bio = bio, photoUrl = photoUrl))
+        syncQueue.queueUpsert(SyncCollection.USERS, userId, userId)
+    }
+
+    /** Keeps visibility changes offline and lets the shared sync send them to Firestore. */
+    suspend fun setVisibility(
+        userId: String,
+        visible: Boolean,
+    ) = database.withTransaction {
+        val current = checkNotNull(userDao.getUser(userId)) { "Profile is not available yet." }
+        userDao.saveUser(current.copy(visible = visible))
+        syncQueue.queueUpsert(SyncCollection.USERS, userId, userId)
+    }
+
     // Always observe a user's profile.
     // Used by the Profile screen.
     fun watchProfile(userId: String): Flow<User?> = userDao.watchUser(userId)
