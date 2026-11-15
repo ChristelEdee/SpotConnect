@@ -19,9 +19,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.spotconnect.SpotConnectApp
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.data.steps.StepCounterRepository
+import com.example.spotconnect.provider.LocalAppServices
 
 /** What a screen should show for today's steps. */
 sealed interface StepCountStatus {
@@ -60,7 +60,7 @@ class StepCountState(
 @Composable
 fun rememberStepCountState(): StepCountState {
     val context = LocalContext.current
-    val session: SessionProvider = remember(context) { (context.applicationContext as SpotConnectApp).session }
+    val session: SessionProvider = LocalAppServices.current.session
     val userId by session.userIdFlow.collectAsStateWithLifecycle(initialValue = session.currentUserId)
 
     // A different account gets its own repository, so steps are never credited to the previous user.

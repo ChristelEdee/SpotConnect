@@ -1,0 +1,42 @@
+package com.example.spotconnect.provider
+
+import com.example.spotconnect.data.local.BlockRepository
+import com.example.spotconnect.data.local.BluetoothTokenRepository
+import com.example.spotconnect.data.local.EncounterRepository
+import com.example.spotconnect.data.local.FriendshipRepository
+import com.example.spotconnect.data.local.UserRepository
+import com.example.spotconnect.data.session.SessionProvider
+import com.example.spotconnect.data.sync.DataSyncer
+
+/**
+ * The app-wide objects a screen may ask for.
+ *
+ * Everything here is created once per process by [com.example.spotconnect.SpotConnectApp]; a screen
+ * only ever reads them. Publishing them through an interface rather than through the `Application`
+ * class keeps the UI free of casts and lets a screen be driven by a test double, which is not
+ * possible when the only way to get a repository is to downcast a `Context`.
+ *
+ * Screens get these through [LocalAppServices], not by reaching for the application themselves.
+ */
+interface AppServices {
+    /** Who is signed in, and the flow that says when that changes. */
+    val session: SessionProvider
+
+    /** The signed-in user's profile, and username claims. */
+    val users: UserRepository
+
+    /** The meetings in the user's History. */
+    val encounters: EncounterRepository
+
+    /** Friend requests, accepted friends, and who may not be seen. */
+    val friendships: FriendshipRepository
+
+    /** Blocks, in both directions. */
+    val blocks: BlockRepository
+
+    /** The Bluetooth tokens the user publishes so nearby phones can resolve them. */
+    val tokens: BluetoothTokenRepository
+
+    /** The sync that fills the Room cache from the cloud and drains queued writes. */
+    val sync: DataSyncer
+}
