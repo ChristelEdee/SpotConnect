@@ -2,13 +2,16 @@ package com.example.spotconnect.ui.profile
 
 import androidx.lifecycle.ViewModelStore
 import com.example.spotconnect.data.local.ProfileDataSource
+import com.example.spotconnect.data.local.ProfilePhotoException
 import com.example.spotconnect.data.local.User
+import com.example.spotconnect.data.local.photoUploadError
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.ui.viewmodels.BIO_LIMIT
 import com.example.spotconnect.ui.viewmodels.DISPLAY_NAME_LIMIT
 import com.example.spotconnect.ui.viewmodels.ProfileViewModel
 import com.example.spotconnect.ui.viewmodels.bioError
 import com.example.spotconnect.ui.viewmodels.displayNameError
+import com.google.firebase.storage.StorageException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,6 +59,29 @@ class ProfileViewModelTest {
         assertNull(bioError("A".repeat(BIO_LIMIT)))
         assertNotNull(bioError("A".repeat(BIO_LIMIT + 1)))
     }
+
+    @Test
+    fun storageFailuresExplainPermissionsAndMissingBucket() {
+        assertTrue(photoUploadError(StorageException.ERROR_NOT_AUTHORIZED).contains("rules"))
+        assertTrue(photoUploadError(StorageException.ERROR_BUCKET_NOT_FOUND).contains("not configured"))
+        assertTrue(photoUploadError(StorageException.ERROR_QUOTA_EXCEEDED).contains("quota"))
+    }
+
+    @Test
+    fun photoFailureMessageReachesEditorAndKeepsDraft() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+            vm.editProfile()
+            vm.setPhoto("content://new")
+            source.photoError = ProfilePhotoException("Choose a picture smaller than 5 MB.")
+            vm.saveProfile()
+            advanceUntilIdle()
+            assertEquals("Choose a picture smaller than 5 MB.", vm.uiState.error)
+            assertNotNull(vm.uiState.draft)
+            assertFalse(vm.uiState.isSaving)
+            assertEquals(0, source.saves)
+        }
 
     @Test
     fun showsCachedProfileAndFriendNamesWithoutRefreshing() =
@@ -203,6 +229,7 @@ class ProfileViewModelTest {
         var uploads = 0
         var refreshes = 0
         var uploadFails = false
+        var photoError: ProfilePhotoException? = null
         var saveFails = false
         var uploadGate: CompletableDeferred<Unit>? = null
 
@@ -239,6 +266,7 @@ class ProfileViewModelTest {
         ): String {
             uploads++
             uploadGate?.await()
+            photoError?.let { throw it }
             check(!uploadFails)
             return "https://example.com/new"
         }

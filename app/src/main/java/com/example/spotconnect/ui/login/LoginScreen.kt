@@ -177,6 +177,13 @@ fun LoginEmailField(
                 unfocusedIndicatorColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ),
     )
+
+    Spacer(
+        modifier =
+            Modifier
+                .height(20.dp)
+                .width(20.dp),
+    )
 }
 
 @Composable
@@ -184,13 +191,6 @@ fun PasswordField(
     password: String,
     setPassword: (String) -> Unit,
 ) {
-    Spacer(
-        modifier =
-            Modifier
-                .height(20.dp)
-                .width(20.dp),
-    )
-
     TextField(
         value = password,
         onValueChange = setPassword,
