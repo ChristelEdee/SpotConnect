@@ -71,6 +71,7 @@ private fun profileViewModel(): ProfileViewModel {
 /** Connects the profile to its ViewModel and opens the editor when a draft exists. */
 @Composable
 fun ProfileScreen(
+    onLogout: () -> Unit,
     modifier: Modifier = Modifier,
     profileViewModel: ProfileViewModel = profileViewModel(),
 ) {
@@ -97,7 +98,7 @@ fun ProfileScreen(
         onRetry = profileViewModel::retry,
         onVisibilityChange = profileViewModel::setVisibility,
         onBlockedUsers = { profileViewModel.showNotice("Blocked users list is coming soon.") },
-        onLogout = { profileViewModel.showNotice("Log out will be available when authentication is connected.") },
+        onLogout = onLogout,
         onDeleteAccount = { profileViewModel.showNotice("Account deletion is not connected in this layout preview.") },
         modifier = modifier,
     )

@@ -29,5 +29,8 @@ Pictures are downloaded from their URL when displayed. The external host receive
 normal image requests. Viewed images are cached on disk for offline display;
 Android may clear this cache. Images over 5 MB are not downloaded in full.
 
-Blocked-user navigation, logout and account deletion remain placeholder actions.
+Log Out signs out of Firebase Authentication and clears the signed-in navigation
+history before returning to Login. Cached records and pending writes are preserved
+for the next sign-in; the shared sync is scoped to the signed-in account.
+Blocked-user navigation and account deletion remain placeholder actions.
 Unit tests use a fake data source and do not verify a live Firebase project.
