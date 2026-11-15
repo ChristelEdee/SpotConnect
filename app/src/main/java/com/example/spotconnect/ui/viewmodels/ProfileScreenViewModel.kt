@@ -201,6 +201,11 @@ class ProfileViewModel(
     fun showNotice(message: String) {
         uiState = uiState.copy(notice = message)
     }
+
+    /** Consumes a displayed message without clearing a newer notification. */
+    fun clearNotice(message: String) {
+        if (uiState.notice == message) uiState = uiState.copy(notice = null)
+    }
 }
 
 private fun User.details() = ProfileDetails(displayName, username, bio.orEmpty(), photoUrl)
