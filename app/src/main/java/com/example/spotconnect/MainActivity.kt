@@ -27,6 +27,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.spotconnect.ui.history.HistoryScreen
 import com.example.spotconnect.ui.home.HomeScreen
 import com.example.spotconnect.ui.login.LogInScreen
+import com.example.spotconnect.ui.profile.ProfileScreen
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 
 class MainActivity : ComponentActivity() {
@@ -88,6 +89,8 @@ sealed class BottomNavItem(
     data object Social : BottomNavItem("social", "Social")
 
     data object History : BottomNavItem("history", "History")
+
+    data object Profile : BottomNavItem("profile", "Profile")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -109,6 +112,7 @@ fun MainScreen() {
                         BottomNavItem.Home,
                         BottomNavItem.Social,
                         BottomNavItem.History,
+                        BottomNavItem.Profile,
                     )
                 items.forEach { item ->
                     NavigationBarItem(
@@ -138,6 +142,7 @@ fun MainScreen() {
             // Placeholder until the Social screen (issue #11) is built.
             composable(BottomNavItem.Social.route) { DummyScreen(BottomNavItem.Social.label) }
             composable(BottomNavItem.History.route) { HistoryScreen() }
+            composable(BottomNavItem.Profile.route) { ProfileScreen() }
         }
     }
 }
