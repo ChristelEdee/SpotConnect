@@ -42,6 +42,14 @@ class Navigator(
     fun back(): Boolean = navController.popBackStack()
 
     /**
+     * Whether there is a destination underneath the current one.
+     *
+     * This tells back apart from leaving: with nothing underneath, going back ends the session
+     * rather than moving within the app, so the caller asks the user before that happens.
+     */
+    fun canGoBack(): Boolean = navController.previousBackStackEntry != null
+
+    /**
      * Take the user into the app after they log in or sign up.
      *
      * The stack is popped through Log In inclusively, so both the sign-in screen and Sign Up (when

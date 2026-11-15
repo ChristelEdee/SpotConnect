@@ -84,8 +84,21 @@ They live in `Navigator`, so no screen has to repeat them:
 |---|---|---|
 | `navigate(route)` | goes to `route`, stack untouched | plain forward navigation |
 | `back()` | pops one destination, returns false at the start | lets the caller decide what "nothing to go back to" means |
+| `canGoBack()` | whether a destination sits underneath the current one | separates moving within the app from back leaving it |
 | `completeAuthentication()` | opens `HomeRoute` with `popUpTo<LogInRoute> { inclusive = true }` | signing in removes both gate screens, so back cannot return to them |
 | `selectTab(route)` | pops to `HomeRoute` with `saveState = true`, then restores the tab | tab state is kept, and the stack does not grow with every tab tap |
+
+### Backing out of the app
+
+Inside the tabs, back is ordinary navigation: History and the other tabs return to Home, and an
+open profile editor cancels its draft. From Home there is nothing underneath, so back would close
+the app and end the session with it — silently, until now.
+
+`Router` intercepts exactly that press (`section == MAIN && !navigator.canGoBack()`) and shows
+`LogOutPrompt` instead: back from here signs you out, so only a confirmed answer calls
+`Firebase.auth.signOut()` and `Navigator.completeSignOut()`. Anything else leaves the user where
+they were, and the sign-in gate cannot be reached by backing through the tabs at all — it is
+popped when signing in, so the only route to it is an explicit sign-out.
 
 The tab bar derives its highlighted item from the current destination (`AppBottomBar`), so the
 selected tab can never disagree with the screen on top.
