@@ -11,6 +11,24 @@ interface BlockDao {
     @Upsert
     suspend fun saveBlock(block: Block)
 
+    // One block, or null when this user hasn't blocked that one.
+    // Used when a queued change is sent to the cloud.
+    @Query("SELECT * FROM block WHERE blockerId = :blockerId AND blockedId = :blockedId")
+    suspend fun getBlock(
+        blockerId: String,
+        blockedId: String,
+    ): Block?
+
+    // Every block involving a user, in both directions.
+    // Used by the sync to keep queued rows.
+    @Query("SELECT * FROM block WHERE blockerId = :userId OR blockedId = :userId")
+    suspend fun getBlocksInvolving(userId: String): List<Block>
+
+    // Save a batch of blocks, replacing any copy already cached.
+    // Used by the sync that mirrors the cloud into this cache.
+    @Upsert
+    suspend fun saveBlocks(blocks: List<Block>)
+
     // Check if either user blocked the other.
     // A block hides both users from each other, so both directions count.
     @Query(

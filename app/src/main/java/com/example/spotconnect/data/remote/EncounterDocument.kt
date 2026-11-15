@@ -13,7 +13,9 @@ object EncounterDocument {
 
     fun collectionPath(ownerId: String): String = "${UserDocument.COLLECTION}/$ownerId/$COLLECTION"
 
-    fun documentId(encounter: Encounter): String = encounter.encounterId.toString()
+    fun documentId(encounter: Encounter): String = encounter.encounterId
+
+    fun documentId(encounterId: String): String = encounterId
 
     fun toDocument(encounter: Encounter): Map<String, Any?> =
         buildMap {
@@ -25,7 +27,7 @@ object EncounterDocument {
 
     /** Returns null when the document is missing a field the app can't work without. */
     fun fromDocument(
-        encounterId: Long,
+        encounterId: String,
         document: Map<String, Any?>,
     ): Encounter? {
         val ownerId = document.documentString("ownerId") ?: return null

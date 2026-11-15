@@ -204,6 +204,20 @@ describe('username claims', () => {
     await assertFails(setDoc(doc(asUser(BOB), 'usernames', 'taken'), { uid: ALICE }));
   });
 
+  test('a user can release their own claim', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'usernames', 'freed'), { uid: ALICE });
+    });
+    await assertSucceeds(deleteDoc(doc(asUser(ALICE), 'usernames', 'freed')));
+  });
+
+  test('someone else cannot release a claim', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'usernames', 'held'), { uid: ALICE });
+    });
+    await assertFails(deleteDoc(doc(asUser(BOB), 'usernames', 'held')));
+  });
+
   test('a claim cannot be rewritten', async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), 'usernames', 'baby'), { uid: ALICE });

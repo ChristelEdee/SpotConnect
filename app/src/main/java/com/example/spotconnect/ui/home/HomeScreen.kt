@@ -45,7 +45,7 @@ import java.text.NumberFormat
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
-    summary: HomeSummary = dummyHomeSummary,
+    summary: HomeSummary = rememberHomeSummary(),
 ) {
     val stepCount = rememberStepCountState()
 

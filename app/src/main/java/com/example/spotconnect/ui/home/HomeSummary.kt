@@ -1,11 +1,11 @@
 package com.example.spotconnect.ui.home
 
 /**
- * Placeholder model for the numbers shown on the Home screen.
+ * The numbers shown on the Home screen.
  *
- * This is dummy data for now. Today's steps come from the step counter (rememberStepCountState),
- * the goal will come from the profile settings, and the encounters from the local database once
- * those features exist.
+ * Today's steps come from the step counter (rememberStepCountState). The goal and the people met
+ * recently come from the Room cache (rememberHomeSummary), which the sync fills from Firestore.
+ * [dummyHomeSummary] is only used by previews.
  */
 data class HomeSummary(
     val stepGoal: Int,

@@ -49,15 +49,29 @@ import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 
-// Skeleton of the History screen (issue #14), based on the History mock-up in the
-// Milestone 2b design document. It only shows dummy data for now.
+// History screen (issue #14), based on the History mock-up in the Milestone 2b design
+// document. The list comes from the Room cache, which the sync fills from Firestore, so it is
+// available offline and updates itself when new encounters arrive.
 // The top bar (profile, notifications, settings) and the bottom navigation bar are part
 // of the shared layout, so they are not drawn here.
 
 @Composable
 fun HistoryScreen(
     modifier: Modifier = Modifier,
-    encounters: List<HistoryEncounter> = dummyHistoryEncounters,
+    onAddClick: (HistoryEncounter) -> Unit = {},
+) {
+    HistoryContent(
+        encounters = rememberHistoryState(),
+        modifier = modifier,
+        onAddClick = onAddClick,
+    )
+}
+
+/** The list on its own, so it can be previewed with fixed data. */
+@Composable
+private fun HistoryContent(
+    encounters: List<HistoryEncounter>,
+    modifier: Modifier = Modifier,
     onAddClick: (HistoryEncounter) -> Unit = {},
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -238,7 +252,7 @@ private fun AddSpotButton(
 private fun HistoryScreenPreview() {
     SpotConnectTheme {
         Surface {
-            HistoryScreen()
+            HistoryContent(encounters = dummyHistoryEncounters)
         }
     }
 }

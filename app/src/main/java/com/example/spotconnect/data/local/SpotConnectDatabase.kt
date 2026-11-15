@@ -15,8 +15,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         Friendship::class,
         BluetoothToken::class,
         Block::class,
+        PendingWrite::class,
     ],
-    version = 2,
+    version = 4,
     // Schema JSON export is off until a schema directory is configured in the Gradle build.
     exportSchema = false,
 )
@@ -32,6 +33,8 @@ abstract class SpotConnectDatabase : RoomDatabase() {
     abstract fun bluetoothTokenDao(): BluetoothTokenDao
 
     abstract fun blockDao(): BlockDao
+
+    abstract fun pendingWriteDao(): PendingWriteDao
 
     companion object {
         // Version 2 adds the tables for the rest of the data model: User, BluetoothToken and Block.
@@ -78,6 +81,48 @@ abstract class SpotConnectDatabase : RoomDatabase() {
                     db.execSQL(
                         "CREATE INDEX IF NOT EXISTS `index_block_blockedId` " +
                             "ON `block` (`blockedId`)",
+                    )
+                }
+            }
+
+        // Version 3 gives encounters an id the phone creates, so one can be saved offline and keep
+        // its id as the Firestore document. Existing rows keep their id, as text.
+        val MIGRATION_2_3 =
+            object : Migration(2, 3) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `encounter_new` (" +
+                            "`encounterId` TEXT NOT NULL, " +
+                            "`ownerId` TEXT NOT NULL, " +
+                            "`otherUserId` TEXT NOT NULL, " +
+                            "`time` INTEGER NOT NULL, " +
+                            "`areaName` TEXT, " +
+                            "PRIMARY KEY(`encounterId`))",
+                    )
+                    db.execSQL(
+                        "INSERT INTO `encounter_new` (encounterId, ownerId, otherUserId, time, areaName) " +
+                            "SELECT CAST(`encounterId` AS TEXT), `ownerId`, `otherUserId`, `time`, `areaName` " +
+                            "FROM `encounter`",
+                    )
+                    db.execSQL("DROP TABLE `encounter`")
+                    db.execSQL("ALTER TABLE `encounter_new` RENAME TO `encounter`")
+                }
+            }
+
+        // Version 4 adds the queue of local changes waiting to reach Firestore. Only a new table, so
+        // no cached data has to be touched.
+        val MIGRATION_3_4 =
+            object : Migration(3, 4) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `pending_write` (" +
+                            "`collection` TEXT NOT NULL, " +
+                            "`documentId` TEXT NOT NULL, " +
+                            "`relatedId` TEXT NOT NULL, " +
+                            "`userId` TEXT NOT NULL, " +
+                            "`operation` TEXT NOT NULL, " +
+                            "`queuedAt` INTEGER NOT NULL, " +
+                            "PRIMARY KEY(`collection`, `documentId`, `relatedId`))",
                     )
                 }
             }

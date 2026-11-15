@@ -1,11 +1,13 @@
 package com.example.spotconnect.data.local
 
+import com.example.spotconnect.data.sync.SyncQueue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlin.time.Duration.Companion.minutes
 
 class EncounterRepository(
     private val encounterDao: EncounterDao,
+    private val syncQueue: SyncQueue,
 ) {
     private val cooldownMilliseconds = 30.minutes.inWholeMilliseconds
 
@@ -21,6 +23,7 @@ class EncounterRepository(
         }
 
         encounterDao.saveEncounter(encounter)
+        syncQueue.queueUpsert(SyncCollection.ENCOUNTERS, encounter.ownerId, encounter.encounterId)
         return true
     }
 
@@ -64,9 +67,12 @@ class EncounterRepository(
 
     // Delete one encounter from the current user's history ONLY.
     suspend fun deleteEncounter(
-        encounterId: Long,
+        encounterId: String,
         ownerId: String,
-    ) = encounterDao.deleteEncounter(encounterId, ownerId)
+    ) {
+        encounterDao.deleteEncounter(encounterId, ownerId)
+        syncQueue.queueDelete(SyncCollection.ENCOUNTERS, ownerId, encounterId)
+    }
 
     // Delete every encounter with a person.
     // A block only hides the person (see watchVisibleEncounters); this is for when the user
@@ -74,5 +80,9 @@ class EncounterRepository(
     suspend fun deleteAllEncountersWith(
         ownerId: String,
         otherUserId: String,
-    ) = encounterDao.deleteAllEncountersWith(ownerId, otherUserId)
+    ) {
+        val removed = encounterDao.getEncountersWith(ownerId, otherUserId)
+        encounterDao.deleteAllEncountersWith(ownerId, otherUserId)
+        removed.forEach { syncQueue.queueDelete(SyncCollection.ENCOUNTERS, ownerId, it.encounterId) }
+    }
 }

@@ -10,6 +10,19 @@ interface BluetoothTokenDao {
     @Upsert
     suspend fun saveToken(token: BluetoothToken)
 
+    // Every token cached for a user. Used by the sync to keep queued rows.
+    @Query("SELECT * FROM bluetooth_token WHERE userId = :userId")
+    suspend fun getTokensForUser(userId: String): List<BluetoothToken>
+
+    // The tokens that have expired and can be removed from the cloud too.
+    @Query("SELECT * FROM bluetooth_token WHERE validDate <= :now")
+    suspend fun getExpiredTokens(now: Long): List<BluetoothToken>
+
+    // Save a batch of tokens, replacing any copy already cached.
+    // Used by the sync that mirrors the cloud into this cache.
+    @Upsert
+    suspend fun saveTokens(tokens: List<BluetoothToken>)
+
     // Get a token and the user it belongs to, or null if the token is unknown.
     // Used when this phone discovers another phone.
     @Query("SELECT * FROM bluetooth_token WHERE token = :token")
