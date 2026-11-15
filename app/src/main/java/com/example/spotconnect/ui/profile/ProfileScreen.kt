@@ -1,0 +1,269 @@
+package com.example.spotconnect.ui.profile
+
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.spotconnect.ui.profile.edit.EditProfileScreen
+import com.example.spotconnect.ui.viewmodels.ProfileDetails
+import com.example.spotconnect.ui.viewmodels.ProfileUiState
+import com.example.spotconnect.ui.viewmodels.ProfileViewModel
+import com.example.spotconnect.ui.theme.SpotConnectTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.collections.chunked
+import kotlin.collections.forEach
+
+/** Connects the profile to its ViewModel and opens the editor when a draft exists. */
+@Composable
+fun ProfileScreen(
+    modifier: Modifier = Modifier,
+    profileViewModel: ProfileViewModel = viewModel(),
+) {
+
+    val state = profileViewModel.uiState
+    if (state.draft != null) {
+
+        BackHandler(onBack = profileViewModel::cancelEdit)
+
+        EditProfileScreen(
+            draft = state.draft,
+            onChange = profileViewModel::updateDraft,
+            onPhotoSelected = profileViewModel::setPhoto,
+            onSave = profileViewModel::saveProfile,
+            onCancel = profileViewModel::cancelEdit,
+            modifier = modifier,
+        )
+        return
+    }
+
+
+    ProfileContent(
+        state = profileViewModel.uiState,
+        onEdit = profileViewModel::editProfile,
+        onVisibilityChange = profileViewModel::setVisibility,
+        onBlockedUsers = { profileViewModel.showNotice("Blocked users list is coming soon.") },
+        onLogout = { profileViewModel.showNotice("Log out will be available when authentication is connected.") },
+        onDeleteAccount = { profileViewModel.showNotice("Account deletion is not connected in this layout preview.") },
+        modifier = modifier,
+    )
+}
+
+/** Draws the profile layout using the supplied state and button actions. */
+@Composable
+fun ProfileContent(
+    state: ProfileUiState,
+    modifier: Modifier = Modifier,
+    onEdit: () -> Unit = {},
+    onVisibilityChange: (Boolean) -> Unit = {},
+    onBlockedUsers: () -> Unit = {},
+    onLogout: () -> Unit = {},
+    onDeleteAccount: () -> Unit = {},
+) {
+    Column(
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("My profile", style = MaterialTheme.typography.displaySmall)
+
+        // Having a loading animation in case the state needs it
+        if (state.isLoading) CircularProgressIndicator()
+
+        ProfilePhoto(state.profile)
+
+        DisplayName(state)
+        Username(state)
+        Bio(state)
+
+        Button(onClick = onEdit) { Text(text = "Edit profile", fontSize = 20.sp) }
+
+        HorizontalDivider()
+
+        VisibilitySwitch(state, onVisibilityChange)
+
+        HorizontalDivider()
+
+        FriendsList(state)
+
+        HorizontalDivider()
+
+        ProfileTextButtons(onBlockedUsers, onLogout, onDeleteAccount)
+    }
+}
+
+/** Loads a local picture off the UI thread, falling back to an initial if unavailable.
+ * The photo is tappable only when an onClick action is supplied.
+ */
+@Composable
+fun ProfilePhoto(
+    profile: ProfileDetails,
+    onClick: (() -> Unit)? = null,
+) {
+    val context = LocalContext.current
+    val bitmap by produceState<ImageBitmap?>(null, profile.photoUri) {
+        value = null
+        val uri = profile.photoUri ?: return@produceState
+        value =
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(Uri.parse(uri))?.use {
+                        BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap()
+                    }
+                }.getOrNull()
+            }
+    }
+    val photo = bitmap
+    val photoModifier =
+        Modifier.size(104.dp).clip(CircleShape).then(
+            if (onClick != null) Modifier.clickable(onClickLabel = "Change profile photo", onClick = onClick) else Modifier,
+        )
+    if (photo == null) {
+        InitialAvatar(profile.displayName, photoModifier)
+    } else {
+        Image(
+            bitmap = photo,
+            contentDescription = if (onClick != null) "Profile photo. Tap to change" else "Profile photo",
+            modifier = photoModifier,
+            contentScale = ContentScale.Crop,
+        )
+    }
+}
+
+/** Shows the first letter of a name inside a circle when no photo is available. */
+@Composable
+fun InitialAvatar(
+    name: String,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+        Text(name.take(1).uppercase().ifBlank { "?" }, style = MaterialTheme.typography.headlineMedium)
+    }
+}
+
+/** Shows the display name, with a placeholder when it is empty. */
+@Composable
+fun DisplayName(state: ProfileUiState) {
+    Text(state.profile.displayName.ifBlank { "Your display name" }, style = MaterialTheme.typography.headlineSmall)
+}
+
+/** Shows the username with its @ prefix. */
+@Composable
+fun Username(state: ProfileUiState) {
+    Text("@${state.profile.username}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** Shows the bio or a prompt to add one. */
+@Composable
+fun Bio(state: ProfileUiState) {
+    Text(state.profile.bio.ifBlank { "Add a bio to tell people about yourself." }, textAlign = TextAlign.Center)
+}
+
+/** Displays the current visibility setting and reports switch changes to the caller. */
+@Composable
+fun VisibilitySwitch(
+    state: ProfileUiState,
+    onVisibilityChange: (Boolean) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Profile visibility", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                if (state.isVisible) "Other users can discover your profile" else "Your profile is hidden from discovery",
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        Switch(checked = state.isVisible, onCheckedChange = onVisibilityChange)
+    }
+}
+
+/** Displays friends in rows of three, or an empty message when there are none. */
+@Composable
+fun FriendsList(state: ProfileUiState) {
+    Text("Friends (${state.friends.size})", modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineSmall)
+    if (state.friends.isEmpty()) {
+        Text("Your friends will appear here once you connect.")
+    }
+    state.friends.chunked(3).forEach { friends ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            friends.forEach { name ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    InitialAvatar(name, Modifier.size(56.dp))
+                    Text(name, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                }
+            }
+            repeat(3 - friends.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+/** Displays the account links and passes clicks to the supplied actions. */
+@Composable
+fun ProfileTextButtons(
+    onBlockedUsers: () -> Unit,
+    onLogout: () -> Unit,
+    onDeleteAccount: () -> Unit,
+) {
+    TextButton(onClick = onBlockedUsers, modifier = Modifier.fillMaxWidth()) { Text("Blocked users", fontSize = 20.sp) }
+    TextButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Log out", fontSize = 20.sp) }
+    TextButton(onClick = onDeleteAccount, modifier = Modifier.fillMaxWidth()) {
+        Text("Delete account", color = MaterialTheme.colorScheme.error, fontSize = 20.sp)
+    }
+}
+
+
+@Preview(showBackground = true)
+@Composable
+private fun LoadedProfilePreview() {
+    SpotConnectTheme { Surface { ProfileContent(ProfileUiState()) } }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun EmptyProfilePreview() {
+    SpotConnectTheme { Surface { ProfileContent(ProfileUiState(profile = ProfileDetails("", "", ""), friends = emptyList())) } }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ErrorProfilePreview() {
+    SpotConnectTheme { Surface { ProfileContent(ProfileUiState(error = "Unable to load profile. Please try again.")) } }
+}
+
