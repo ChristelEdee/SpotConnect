@@ -41,6 +41,18 @@ interface FriendshipDao {
         receiverId: String,
     )
 
+    // Delete whatever friendship or request exists between two users, whichever way it was sent.
+    // Used when blocking someone, since a block ends the relationship in both directions.
+    @Query(
+        "DELETE FROM friendship " +
+            "WHERE (requesterId = :userA AND receiverId = :userB) " +
+            "OR (requesterId = :userB AND receiverId = :userA)",
+    )
+    suspend fun deleteFriendshipBetween(
+        userA: String,
+        userB: String,
+    )
+
     // Always observe requests this user RECEIVED that are still pending.
     // Used by the Requests tab.
     @Query(
