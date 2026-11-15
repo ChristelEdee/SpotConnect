@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Sign-in and cloud sync both need the network. Debug builds get this permission injected by
+         the Android Gradle plugin, release builds do not, so it has to be declared here. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Needed on Android 10+ to read the step counter. -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
