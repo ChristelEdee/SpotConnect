@@ -1,0 +1,142 @@
+package com.example.spotconnect.ui.history
+
+import androidx.lifecycle.ViewModelStore
+import com.example.spotconnect.data.local.EncounterSummary
+import com.example.spotconnect.data.local.HistoryDataSource
+import com.example.spotconnect.data.session.SessionProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * The History ViewModel against a fake data source and a fake session.
+ *
+ * This is the pattern `ProfileViewModelTest` uses: the ViewModel takes interfaces, so nothing here
+ * needs Room, Firebase or a device.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class HistoryViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val store = ViewModelStore()
+    private val session = FakeSession()
+    private val source = FakeSource()
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun cleanup() {
+        store.clear()
+        Dispatchers.resetMain()
+    }
+
+    private fun viewModel() = HistoryViewModel(source, session).also { store.put("history", it) }
+
+    @Test
+    fun signedOutMeansAnEmptyListAndNoReads() =
+        runTest(dispatcher) {
+            session.ids.value = null
+
+            val viewModel = viewModel()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.isEmpty)
+            assertEquals("", viewModel.uiState.query)
+            assertEquals(0, source.reads)
+        }
+
+    @Test
+    fun rowsCarryTheirNameAndFriendFlag() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            advanceUntilIdle()
+
+            val rows = viewModel.uiState.days.flatMap { it.encounters }
+            // The row whose profile has not synced keeps its place and reads as "Someone".
+            assertEquals(listOf("John", "Someone", "Sam"), rows.map { it.displayName })
+            assertEquals(listOf(false, true, false), rows.map { it.isFriend })
+            assertEquals(3, rows.size)
+        }
+
+    @Test
+    fun rowsAreGroupedByDay() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            advanceUntilIdle()
+
+            assertEquals(2, viewModel.uiState.days.size)
+        }
+
+    @Test
+    fun aQueryFiltersTheDaysTheViewModelAlreadyHolds() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            advanceUntilIdle()
+
+            viewModel.setQuery("john")
+
+            val shown =
+                viewModel.uiState.days
+                    .single()
+                    .encounters
+                    .map { it.displayName }
+
+            assertEquals("john", viewModel.uiState.query)
+            assertEquals(1, viewModel.uiState.days.size)
+            assertEquals(listOf("John"), shown)
+        }
+
+    @Test
+    fun clearingTheQueryBringsEveryDayBack() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            viewModel.setQuery("john")
+
+            viewModel.setQuery("")
+
+            assertEquals(2, viewModel.uiState.days.size)
+        }
+
+    private class FakeSession : SessionProvider {
+        val ids = MutableStateFlow<String?>("u1")
+        override val currentUserId get() = ids.value
+        override val userIdFlow = ids
+    }
+
+    private class FakeSource : HistoryDataSource {
+        var reads = 0
+        private val rows =
+            MutableStateFlow(
+                listOf(
+                    EncounterSummary(id = "1", otherName = "John", time = NEWEST_DAY, isFriend = false),
+                    EncounterSummary(id = "2", otherName = null, time = NEWEST_DAY, isFriend = true),
+                    EncounterSummary(id = "3", otherName = "Sam", time = OLDER_DAY, isFriend = false),
+                ),
+            )
+
+        override fun watchEncounters(userId: String): Flow<List<EncounterSummary>> {
+            reads++
+            return rows
+        }
+
+        private companion object {
+            // Two fixed instants, far enough apart to land on different days in any timezone.
+            const val NEWEST_DAY = 1_790_000_000_000L
+            const val OLDER_DAY = 1_789_000_000_000L
+        }
+    }
+}
