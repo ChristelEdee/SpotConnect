@@ -10,6 +10,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import com.example.spotconnect.navigation.HistoryRoute
 import com.example.spotconnect.navigation.HomeRoute
 import com.example.spotconnect.navigation.LocalNavigator
+import com.example.spotconnect.navigation.ProfileRoute
 import com.example.spotconnect.navigation.SocialRoute
 
 /**
@@ -58,6 +59,11 @@ fun AppBottomBar(modifier: Modifier = Modifier) {
                 label = "History",
                 matcher = { destination -> destination?.hasRoute<HistoryRoute>() == true },
                 onSelect = { navigator.selectTab(HistoryRoute) },
+            ),
+            NavBarItemSpec(
+                label = "Profile",
+                matcher = { destination -> destination?.hasRoute<ProfileRoute>() == true },
+                onSelect = { navigator.selectTab(ProfileRoute) },
             ),
         )
 

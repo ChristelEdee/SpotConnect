@@ -67,16 +67,32 @@ class Navigator(
     /**
      * Select a tab.
      *
-     * The three tabs are siblings and Home is the first of them, so the stack is popped back to
-     * Home while each tab's state is saved; the target tab's saved state is then restored. That
-     * keeps an open History list and a scrolled Home exactly as the user left them when they come
-     * back, and keeps the stack from growing with every tab tap.
+     * The tabs are siblings and Home is the first of them, so the stack is popped back to Home
+     * while each tab's state is saved; the target tab's saved state is then restored. That keeps an
+     * open History list and a scrolled Home exactly as the user left them when they come back, and
+     * keeps the stack from growing with every tab tap.
      */
     fun selectTab(route: Route) {
         navController.navigate(route) {
             popUpTo<HomeRoute> { saveState = true }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    /**
+     * Return to the sign-in gate after the user logs out.
+     *
+     * Nothing of the signed-in session may stay on the back stack, or back would walk into the
+     * previous account's screens. Home is the first tab, so popping through it inclusively empties
+     * the tabs along with the state [selectTab] saved for them, and the gate is pushed onto what
+     * is left. Interacting with the app is the only way here, which is why the sign-out itself is
+     * the caller's job.
+     */
+    fun completeSignOut() {
+        navController.navigate(LogInRoute) {
+            popUpTo<HomeRoute> { inclusive = true }
+            launchSingleTop = true
         }
     }
 }

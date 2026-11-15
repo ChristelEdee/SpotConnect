@@ -1,6 +1,6 @@
 package com.example.spotconnect.data.local
 
-import com.example.spotconnect.SpotConnectApp
+import com.example.spotconnect.provider.AppServices
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -28,7 +28,7 @@ interface ProfileDataSource {
 }
 
 class RoomProfileDataSource(
-    private val app: SpotConnectApp,
+    private val app: AppServices,
 ) : ProfileDataSource {
     override suspend fun refresh(userId: String) {
         app.remoteUsers.getUser(userId)?.let { app.cache.cacheProfile(it) }

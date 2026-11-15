@@ -2,9 +2,11 @@ package com.example.spotconnect.provider
 
 import com.example.spotconnect.data.local.BlockRepository
 import com.example.spotconnect.data.local.BluetoothTokenRepository
+import com.example.spotconnect.data.local.CacheMirror
 import com.example.spotconnect.data.local.EncounterRepository
 import com.example.spotconnect.data.local.FriendshipRepository
 import com.example.spotconnect.data.local.UserRepository
+import com.example.spotconnect.data.remote.UserRemoteSource
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.data.sync.DataSyncer
 
@@ -24,6 +26,12 @@ interface AppServices {
 
     /** The signed-in user's profile, and username claims. */
     val users: UserRepository
+
+    /** Reads users from Firestore to refill the cache on demand, as the profile's Retry does. */
+    val remoteUsers: UserRemoteSource
+
+    /** Writes fetched documents straight into Room, so a refresh is visible to every screen. */
+    val cache: CacheMirror
 
     /** The meetings in the user's History. */
     val encounters: EncounterRepository

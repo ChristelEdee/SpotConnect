@@ -98,10 +98,9 @@ after the process is killed, which only costs the user a retype.
   `HistoryDataSource` and a fake `SessionProvider`, covering signed out, name/friend mapping,
   grouping, and searching then clearing the query.
 
-## When the routing refactor merges
+## Routing
 
-PR #46 moves the screen behind typed routes and the `LocalAppServices` provider. Only two things
-change here: `historyViewModel()` reads `LocalAppServices.current` instead of casting the
-`Application`, and the `composable("history")` line in `MainActivity` becomes
-`composable<HistoryRoute> { HistoryScreen() }` in `navigation/Router.kt`. The ViewModel, content and
-components are untouched, because they take interfaces rather than the `Application`.
+The screen is reached through `composable<HistoryRoute> { HistoryScreen() }` in `navigation/Router.kt`,
+and `historyViewModel()` builds its state from `LocalAppServices.current`, so nothing in `ui/` casts
+the `Application`. `RoomHistoryDataSource` takes the same `AppServices` interface, which is why the
+routing refactor needed no change to the ViewModel, the content or the components.

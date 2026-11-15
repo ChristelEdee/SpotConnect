@@ -21,6 +21,7 @@ MainActivity
                             ├── SignUpRoute
                             ├── HomeRoute
                             ├── SocialRoute
+                            ├── ProfileRoute
                             └── HistoryRoute
 ```
 
@@ -42,9 +43,10 @@ that opens nothing.
 |---|---|---|---|
 | `LogInRoute` | `LogInScreen` | `AUTH` | start destination of the app |
 | `SignUpRoute` | `SignUpScreen` | `AUTH` | goes back to Log In |
-| `HomeRoute` | `HomeScreen` | `MAIN` | first tab |
+| `HomeRoute` | `ui.home.HomeRoute()` → `HomeScreen` | `MAIN` | first tab; the entry point owns the ViewModel and step counter, so the graph imports it under an alias |
 | `SocialRoute` | `SocialScreen` | `MAIN` | placeholder until issue #11 |
-| `HistoryRoute` | `HistoryScreen` | `MAIN` | |
+| `HistoryRoute` | `HistoryScreen` | `MAIN` | builds its ViewModel from `LocalAppServices` |
+| `ProfileRoute` | `ProfileScreen` | `MAIN` | shows `EditProfileScreen` in place while a draft is open |
 
 Routes are `@Serializable`, because Navigation Compose turns the type into the route. The screens
 above take no arguments, so they are `data object`s: one instance, nothing to encode in the back
@@ -87,6 +89,7 @@ They live in `Navigator`, so no screen has to repeat them:
 | `canGoBack()` | whether a destination sits underneath the current one | separates moving within the app from back leaving it |
 | `completeAuthentication()` | opens `HomeRoute` with `popUpTo<LogInRoute> { inclusive = true }` | signing in removes both gate screens, so back cannot return to them |
 | `selectTab(route)` | pops to `HomeRoute` with `saveState = true`, then restores the tab | tab state is kept, and the stack does not grow with every tab tap |
+| `completeSignOut()` | opens `LogInRoute` with `popUpTo<HomeRoute> { inclusive = true }` | logging out drops the tabs and their saved state, so back cannot re-enter the previous account |
 
 ### Backing out of the app
 
@@ -101,7 +104,12 @@ they were, and the sign-in gate cannot be reached by backing through the tabs at
 popped when signing in, so the only route to it is an explicit sign-out.
 
 The tab bar derives its highlighted item from the current destination (`AppBottomBar`), so the
-selected tab can never disagree with the screen on top.
+selected tab can never disagree with the screen on top. The sign-out itself — `Firebase.auth.signOut()`
+— is called in `Router` next to `ProfileRoute`, where the profile's Log out button is answered;
+the navigator only does the stack work.
+
+Profile builds its `ProfileViewModel` from `LocalAppServices`, so it reads the same repositories as
+every other screen and needs no `Application` cast.
 
 ## What the window looks like
 

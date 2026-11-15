@@ -61,3 +61,13 @@ data object SocialRoute : Route
 /** The people the signed-in user has met, read from the Room cache. */
 @Serializable
 data object HistoryRoute : Route
+
+/**
+ * The signed-in user's profile: picture, name, bio, friends, and the account actions.
+ *
+ * Editing happens inside this destination rather than on a route of its own: the screen shows the
+ * editor whenever the ViewModel holds a draft, so there is no second screen to navigate to and no
+ * half-edited profile to leave behind.
+ */
+@Serializable
+data object ProfileRoute : Route

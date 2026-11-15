@@ -47,8 +47,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.spotconnect.SpotConnectApp
 import com.example.spotconnect.data.local.RoomProfileDataSource
+import com.example.spotconnect.provider.LocalAppServices
 import com.example.spotconnect.ui.profile.edit.EditProfileScreen
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import com.example.spotconnect.ui.viewmodels.ProfileDetails
@@ -62,13 +62,13 @@ import kotlin.collections.forEach
 /** Creates a ViewModel scoped to this navigation entry using the shared app repositories. */
 @Composable
 private fun profileViewModel(): ProfileViewModel {
-    val app = LocalContext.current.applicationContext as SpotConnectApp
+    val services = LocalAppServices.current
     val factory =
-        remember(app) {
+        remember(services) {
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    ProfileViewModel(RoomProfileDataSource(app), app.session) as T
+                    ProfileViewModel(RoomProfileDataSource(services), services.session) as T
             }
         }
     return viewModel(factory = factory)

@@ -45,7 +45,7 @@ class SpotConnectApp :
     // The shared backend. Room stays the cache; these sources are the only code that talks to it.
     val firestore: FirebaseFirestore by lazy { Firebase.firestore }
 
-    val remoteUsers: UserRemoteSource by lazy { UserRemoteSource(firestore) }
+    override val remoteUsers: UserRemoteSource by lazy { UserRemoteSource(firestore) }
 
     val remoteEncounters: EncounterRemoteSource by lazy { EncounterRemoteSource(firestore) }
 
@@ -63,7 +63,7 @@ class SpotConnectApp :
     val syncQueue: SyncQueue by lazy { SyncQueue(pendingWrites) }
 
     // Writes cloud snapshots into Room.
-    val cache: CacheMirror by lazy { CacheMirror(db, pendingWrites) }
+    override val cache: CacheMirror by lazy { CacheMirror(db, pendingWrites) }
 
     // Sends the queued local changes to Firestore.
     val writeQueue: WriteQueue by lazy {
@@ -84,7 +84,7 @@ class SpotConnectApp :
 
     // The profile of the signed-in user.
     override val users: UserRepository by lazy {
-        UserRepository(db.userDao(), syncQueue, remoteUsers, remoteUsernameClaims)
+        UserRepository(db.userDao(), syncQueue, remoteUsers, remoteUsernameClaims, db)
     }
 
     override val encounters: EncounterRepository by lazy { EncounterRepository(db.encounterDao(), syncQueue) }
