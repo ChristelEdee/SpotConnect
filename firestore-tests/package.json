@@ -1,0 +1,14 @@
+{
+  "name": "spotconnect-firestore-tests",
+  "private": true,
+  "description": "Security rules tests for SpotConnect, run against the Firestore emulator.",
+  "scripts": {
+    "test": "firebase emulators:exec --config ../firebase.json --project spotconnect-rules-test --only firestore \"jest --runInBand\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.10.0",
+    "firebase-tools": "^13.35.1",
+    "jest": "^29.7.0"
+  }
+}

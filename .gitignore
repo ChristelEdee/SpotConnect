@@ -16,3 +16,10 @@ local.properties
 
 # Local planning notes, kept out of commits
 /docs/data-layer-plan.md
+
+# Firestore rules tests
+/firestore-tests/node_modules
+/firestore-tests/package-lock.json
+firebase-debug.log
+firestore-debug.log
+/.firebase

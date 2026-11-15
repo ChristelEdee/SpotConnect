@@ -1,0 +1,118 @@
+rules_version = '2';
+
+// SpotConnect security rules.
+//
+// Everything is denied unless a rule below allows it. Every record belongs to a user: a user always
+// controls their own data, and may read another user's profile or token only because the app has to
+// show a name for an encounter and resolve a Bluetooth token to a person.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    // A document that names two users: a friendship or a block.
+    function inFriendship() {
+      return signedIn() && (
+        request.auth.uid == resource.data.requesterId ||
+        request.auth.uid == resource.data.receiverId
+      );
+    }
+
+    function inBlock() {
+      return signedIn() && (
+        request.auth.uid == resource.data.blockerId ||
+        request.auth.uid == resource.data.blockedId
+      );
+    }
+
+    // users/{uid}: a profile. Read one at a time by any signed-in user, because History and the
+    // requests list show the other person's name. Listing every user is not allowed.
+    //
+    // `visible` is not enforced here: rules cannot hide a single field, so a hidden profile is still
+    // readable by anyone who has the id. See docs/data-layer-plan.md for the open decision.
+    match /users/{userId} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update, delete: if isSelf(userId);
+
+      // Each user keeps their own copy of a meeting, so the whole subcollection is theirs alone.
+      match /encounters/{encounterId} {
+        allow read, write: if isSelf(userId);
+      }
+
+      // Daily step counts stay on the phone for now; these rules exist so turning sync on later
+      // does not need a rules change.
+      match /dailyActivity/{date} {
+        allow read, write: if isSelf(userId);
+      }
+    }
+
+    // friendships/{requesterId}_{receiverId}
+    match /friendships/{friendshipId} {
+      allow read: if inFriendship();
+
+      // Only the person sending the request can create it, and it always starts pending.
+      allow create: if signedIn() &&
+        request.resource.data.requesterId == request.auth.uid &&
+        request.resource.data.receiverId is string &&
+        request.resource.data.receiverId != request.auth.uid &&
+        request.resource.data.status == 'PENDING';
+
+      // Only the receiver can accept or decline, and the two users it belongs to can't change.
+      allow update: if signedIn() &&
+        request.auth.uid == resource.data.receiverId &&
+        request.resource.data.requesterId == resource.data.requesterId &&
+        request.resource.data.receiverId == resource.data.receiverId &&
+        request.resource.data.status in ['ACCEPTED', 'DECLINED'];
+
+      // Either user can cancel the request or end the friendship.
+      allow delete: if inFriendship();
+    }
+
+    // blocks/{blockerId}_{blockedId}
+    match /blocks/{blockId} {
+      allow read: if inBlock();
+
+      // Only the user doing the blocking creates it, and never against themselves.
+      allow create: if signedIn() &&
+        request.resource.data.blockerId == request.auth.uid &&
+        request.resource.data.blockedId != request.auth.uid;
+
+      // A block is created or removed, never rewritten, so the blocked user can't edit it away.
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid == resource.data.blockerId;
+    }
+
+    // tokens/{token}: the random identifier a phone advertises over Bluetooth.
+    match /tokens/{token} {
+      // Discovery starts from a token seen over Bluetooth, so a signed-in user must be able to
+      // resolve one to a user. Listing every token is not allowed, and the values are random, so a
+      // token can't be guessed.
+      allow get: if signedIn();
+      allow list: if false;
+      // A token is created by its owner. Only the current owner can update it, and ownership never
+      // moves, so one user can't take over another user's token.
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // usernames/{username}: the claim that keeps a username unique across devices.
+    match /usernames/{username} {
+      // The claim is created once and never rewritten, so the first writer wins.
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+  }
+}
