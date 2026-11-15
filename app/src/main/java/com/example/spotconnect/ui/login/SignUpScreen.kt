@@ -179,6 +179,7 @@ fun SignUpScreen(
         EmailField(email, setEmail)
         UsernameField(username, setUsername)
         PasswordField(password, setPassword)
+
         if (signUpError != null) {
             Text(
                 text = signUpError,

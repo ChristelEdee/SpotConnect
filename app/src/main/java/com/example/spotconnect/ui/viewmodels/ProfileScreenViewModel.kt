@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.spotconnect.data.local.ProfileDataSource
+import com.example.spotconnect.data.local.ProfilePhotoException
 import com.example.spotconnect.data.local.User
 import com.example.spotconnect.data.session.SessionProvider
 import kotlinx.coroutines.CancellationException
@@ -169,8 +170,10 @@ class ProfileViewModel(
                         )
                 } catch (cancelled: CancellationException) {
                     throw cancelled
+                } catch (error: ProfilePhotoException) {
+                    uiState = uiState.copy(error = error.message)
                 } catch (_: Exception) {
-                    uiState = uiState.copy(error = "Could not save. Check your connection if changing the picture, then try again.")
+                    uiState = uiState.copy(error = "Your profile could not be saved on this device. Please try again.")
                 } finally {
                     if (session.currentUserId == userId) uiState = uiState.copy(isSaving = false)
                 }
