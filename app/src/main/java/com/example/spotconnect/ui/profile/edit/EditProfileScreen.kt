@@ -63,7 +63,6 @@ fun EditProfileScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-
         Text("Edit Profile", style = MaterialTheme.typography.displaySmall)
 
         ProfilePhoto(draft.copy(photoUrl = previewUrl))
