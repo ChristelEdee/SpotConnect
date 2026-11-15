@@ -52,6 +52,7 @@ fun EditProfileScreen(
     val biographyError = bioError(draft.bio)
     val photoError = profilePhotoUrlError(draft.photoUrl.orEmpty())
     var previewUrl by remember { mutableStateOf(draft.photoUrl) }
+
     Column(
         modifier =
             modifier
@@ -62,33 +63,19 @@ fun EditProfileScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+
         Text("Edit profile", style = MaterialTheme.typography.displaySmall)
         ProfilePhoto(draft.copy(photoUrl = previewUrl))
         CurrentDisplayNameAndUsername(draft)
+
         HorizontalDivider()
-        OutlinedTextField(
-            value = draft.photoUrl.orEmpty(),
-            onValueChange = onPhotoUrlChange,
-            label = { Text("Profile image URL") },
-            placeholder = { Text("https://example.com/photo.jpg") },
-            isError = photoError != null,
-            enabled = !isSaving,
-            singleLine = true,
-            supportingText = {
-                Text(photoError ?: "Paste a direct HTTPS link to an image. Leave blank to remove your picture.")
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        TextButton(
-            onClick = { previewUrl = draft.photoUrl?.trim()?.ifBlank { null } },
-            enabled = !isSaving && photoError == null,
-        ) { Text("Preview picture") }
-        Text(
-            "The image must be publicly accessible. A webpage or sharing link may not display a picture.",
-            style = MaterialTheme.typography.bodySmall,
-        )
+
+        ProfilePictureProvider(draft, onPhotoUrlChange, photoError, isSaving, previewUrl)
+
         DisplayNameField(draft, onChange, nameError, !isSaving)
         BioField(draft, onChange, biographyError, !isSaving)
+
+
         saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (isSaving) CircularProgressIndicator()
         EditProfileButtons(onCancel, onSave, nameError, biographyError, isSaving, photoError)
@@ -140,6 +127,39 @@ fun BioField(
         supportingText = { Text(biographyError ?: "${draft.bio.length}/$BIO_LIMIT characters") },
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+@Composable
+fun ProfilePictureProvider(draft: ProfileDetails, onPhotoUrlChange: (String) -> Unit, photoError: String?, isSaving: Boolean, previewUrl: String?){
+    OutlinedTextField(
+        value = draft.photoUrl.orEmpty(),
+        onValueChange = onPhotoUrlChange,
+        label = { Text("Profile image URL") },
+        placeholder = { Text("https://example.com/photo.jpg") },
+        isError = photoError != null,
+        enabled = !isSaving,
+        singleLine = true,
+        supportingText = {
+            Text(photoError ?: "Paste a direct HTTPS link to an image. Leave blank to remove your picture.")
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    PreviewProfilePictureButton(draft, isSaving, previewUrl, photoError)
+
+    Text(
+        "The image must be publicly accessible. A webpage or sharing link may not display a picture.",
+        style = MaterialTheme.typography.bodySmall,
+    )
+}
+
+@Composable
+fun PreviewProfilePictureButton(draft: ProfileDetails, isSaving: Boolean, previewUrl: String?, photoError: String?){
+
+    TextButton(
+        onClick = { previewUrl = draft.photoUrl?.trim()?.ifBlank { null } },
+        enabled = !isSaving && photoError == null,
+    ) { Text("Preview picture") }
 }
 
 /** Provides Cancel and Save actions; Save is disabled while either field has an error. */
