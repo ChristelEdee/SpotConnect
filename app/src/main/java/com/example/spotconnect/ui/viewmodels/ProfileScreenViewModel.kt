@@ -4,6 +4,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.spotconnect.data.local.ProfileDataSource
+import com.example.spotconnect.data.local.User
+import com.example.spotconnect.data.session.SessionProvider
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 const val DISPLAY_NAME_LIMIT = 50
 const val BIO_LIMIT = 300
@@ -16,86 +24,187 @@ fun displayNameError(value: String): String? =
         else -> null
     }
 
-/** Returns an error when the bio exceeds its limit. An empty bio is allowed. */
+/** A bio can be empty, but must stay within its length limit. */
 fun bioError(value: String): String? = if (value.length > BIO_LIMIT) "Use $BIO_LIMIT characters or fewer." else null
 
-/** The user's profile information, currently filled with sample data. */
 data class ProfileDetails(
-    val displayName: String = "Alex Morgan",
-    val username: String = "alexmorgan",
-    val bio: String = "Finding new routes and making connections along the way.",
+    val displayName: String = "",
+    val username: String = "",
+    val bio: String = "",
     val photoUri: String? = null,
 )
 
-/** Holds the displayed profile and an optional draft while editing. */
+/** The cached profile, unsaved edits, and loading/error states. */
 data class ProfileUiState(
     val profile: ProfileDetails = ProfileDetails(),
-    val friends: List<String> = listOf("Jamie", "Taylor", "Jordan", "Sam", "Casey", "Riley"),
+    val friends: List<String> = emptyList(),
     val isVisible: Boolean = true,
     val draft: ProfileDetails? = null,
     val error: String? = null,
     val isLoading: Boolean = false,
+    val isSaving: Boolean = false,
+    val isUpdatingVisibility: Boolean = false,
+    val hasProfile: Boolean = false,
     val notice: String? = null,
 )
 
-/** Layout prototype: changes are kept in memory until the data layer is connected. */
-class ProfileViewModel : ViewModel() {
-    var uiState by mutableStateOf(ProfileUiState())
+/** Observes Room for the signed-in user; writes go through the shared offline queue. */
+class ProfileViewModel(
+    private val source: ProfileDataSource,
+    private val session: SessionProvider,
+) : ViewModel() {
+    var uiState by mutableStateOf(ProfileUiState(isLoading = true))
         private set
+    private var writeJob: Job? = null
+    private var visibilityJob: Job? = null
+    private var refreshJob: Job? = null
+    private var friendsJob: Job? = null
 
-    /** Starts editing a copy so the displayed profile stays unchanged until Save. */
-    fun editProfile() {
-        uiState = uiState.copy(draft = uiState.profile, error = null)
+    init {
+        viewModelScope.launch {
+            session.userIdFlow.collectLatest { userId ->
+                writeJob?.cancel()
+                visibilityJob?.cancel()
+                refreshJob?.cancel()
+                friendsJob?.cancel()
+                uiState = ProfileUiState(isLoading = userId != null)
+                if (userId == null) {
+                    uiState = uiState.copy(error = "Sign in to view your profile.")
+                    return@collectLatest
+                }
+                friendsJob =
+                    viewModelScope.launch {
+                        try {
+                            source.watchFriendNames(userId).collect { uiState = uiState.copy(friends = it) }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            uiState = uiState.copy(notice = "Friends could not be loaded.")
+                        }
+                    }
+                try {
+                    source.watchProfile(userId).collect { user ->
+                        uiState =
+                            uiState.copy(
+                                profile = user?.details() ?: ProfileDetails(),
+                                isVisible = user?.visible ?: true,
+                                hasProfile = user != null,
+                                isLoading = false,
+                                error = if (user == null) "Your profile is not cached yet. Connect and tap Retry." else null,
+                            )
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    uiState = uiState.copy(isLoading = false, error = "Unable to read your profile. Please try again.")
+                }
+            }
+        }
     }
 
-    /** Updates the draft's text fields while preserving its username and photo. */
+    /** Fetches the cloud copy without overwriting pending local edits. */
+    fun retry() {
+        val userId = session.currentUserId ?: return
+        if (refreshJob?.isActive == true) return
+        refreshJob =
+            viewModelScope.launch {
+                uiState = uiState.copy(isLoading = true, error = null)
+                try {
+                    source.refresh(userId)
+                    uiState = uiState.copy(error = if (uiState.hasProfile) null else "Profile not available yet. Try signing in again.")
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    uiState = uiState.copy(error = "Unable to refresh. Your cached profile is still available.")
+                } finally {
+                    if (session.currentUserId == userId) uiState = uiState.copy(isLoading = false)
+                }
+            }
+    }
+
+    /** Starts a draft that live cache updates won't overwrite while typing. */
+    fun editProfile() {
+        if (uiState.hasProfile && !uiState.isSaving) uiState = uiState.copy(draft = uiState.profile, error = null, notice = null)
+    }
+
     fun updateDraft(
         displayName: String,
         bio: String,
     ) {
-        uiState =
-            uiState.copy(
-                draft = uiState.draft?.copy(displayName = displayName, bio = bio),
-                error = null,
-            )
+        if (!uiState.isSaving) uiState = uiState.copy(draft = uiState.draft?.copy(displayName = displayName, bio = bio), error = null)
     }
 
-    /** Discards all unsaved text and photo changes and closes the editor. */
+    /** Discards text and photo edits together, unless a save is already running. */
     fun cancelEdit() {
-        uiState = uiState.copy(draft = null, error = null)
+        if (!uiState.isSaving) uiState = uiState.copy(draft = null, error = null)
     }
 
-    /** Checks field limits, then saves the draft in memory and closes the editor. */
+    /** Uploads a new picture first, then saves validated fields in Room for synchronization. */
     fun saveProfile() {
         val draft = uiState.draft ?: return
-        val name = draft.displayName.trim()
+        val userId = session.currentUserId ?: return
+        if (uiState.isSaving) return
         val error = displayNameError(draft.displayName) ?: bioError(draft.bio)
-        uiState =
-            if (error != null) {
-                uiState.copy(error = error)
-            } else {
-                uiState.copy(
-                    profile = draft.copy(displayName = name, bio = draft.bio.trim()),
-                    draft = null,
-                    error = null,
-                    notice = "Profile updated for this preview session.",
-                )
+        if (error != null) {
+            uiState = uiState.copy(error = error)
+            return
+        }
+        uiState = uiState.copy(isSaving = true, error = null)
+        writeJob =
+            viewModelScope.launch {
+                try {
+                    var photo = draft.photoUri
+                    if (photo != null && !photo.startsWith("https://")) {
+                        photo = source.uploadPhoto(userId, photo)
+                        // Reuse the uploaded URL if a subsequent local save fails.
+                        uiState = uiState.copy(draft = draft.copy(photoUri = photo))
+                    }
+                    check(session.currentUserId == userId) { "The signed-in account changed." }
+                    source.save(userId, draft.displayName.trim(), draft.bio.trim(), photo)
+                    uiState =
+                        uiState.copy(
+                            profile = draft.copy(displayName = draft.displayName.trim(), bio = draft.bio.trim(), photoUri = photo),
+                            draft = null,
+                            notice = "Saved on this device. Cloud sync will finish when connected.",
+                        )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    uiState = uiState.copy(error = "Could not save. Check your connection if changing the picture, then try again.")
+                } finally {
+                    if (session.currentUserId == userId) uiState = uiState.copy(isSaving = false)
+                }
             }
     }
 
-    /** Updates the visibility switch locally; no server setting is changed yet. */
+    /** Persists visibility without changing other profile fields. */
     fun setVisibility(visible: Boolean) {
-        uiState = uiState.copy(isVisible = visible)
+        val userId = session.currentUserId ?: return
+        if (!uiState.hasProfile || uiState.isUpdatingVisibility) return
+        uiState = uiState.copy(isUpdatingVisibility = true, error = null)
+        visibilityJob =
+            viewModelScope.launch {
+                try {
+                    source.setVisibility(userId, visible)
+                    uiState = uiState.copy(isVisible = visible)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    uiState = uiState.copy(error = "Visibility could not be saved. Please try again.")
+                } finally {
+                    if (session.currentUserId == userId) uiState = uiState.copy(isUpdatingVisibility = false)
+                }
+            }
     }
 
-    /** Stores the chosen picture in the draft so Cancel can still discard it. */
+    /** Keeps the chosen picture in the draft until Save. */
     fun setPhoto(uri: String) {
-        uiState = uiState.copy(draft = uiState.draft?.copy(photoUri = uri))
+        if (!uiState.isSaving) uiState = uiState.copy(draft = uiState.draft?.copy(photoUri = uri), error = null)
     }
 
-    /** Stores a message for the UI to display. */
     fun showNotice(message: String) {
         uiState = uiState.copy(notice = message)
     }
 }
 
+private fun User.details() = ProfileDetails(displayName, username, bio.orEmpty(), photoUrl)

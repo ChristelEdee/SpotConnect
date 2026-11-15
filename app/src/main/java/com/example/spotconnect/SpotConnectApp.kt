@@ -81,7 +81,7 @@ class SpotConnectApp : Application() {
 
     // The profile of the signed-in user.
     val users: UserRepository by lazy {
-        UserRepository(db.userDao(), syncQueue, remoteUsers, remoteUsernameClaims)
+        UserRepository(db.userDao(), syncQueue, remoteUsers, remoteUsernameClaims, db)
     }
 
     val encounters: EncounterRepository by lazy { EncounterRepository(db.encounterDao(), syncQueue) }

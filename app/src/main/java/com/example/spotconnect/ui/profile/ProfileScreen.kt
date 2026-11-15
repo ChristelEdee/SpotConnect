@@ -1,7 +1,5 @@
 package com.example.spotconnect.ui.profile
 
-import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,27 +39,44 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.spotconnect.SpotConnectApp
+import com.example.spotconnect.data.local.RoomProfileDataSource
 import com.example.spotconnect.ui.profile.edit.EditProfileScreen
+import com.example.spotconnect.ui.theme.SpotConnectTheme
 import com.example.spotconnect.ui.viewmodels.ProfileDetails
 import com.example.spotconnect.ui.viewmodels.ProfileUiState
 import com.example.spotconnect.ui.viewmodels.ProfileViewModel
-import com.example.spotconnect.ui.theme.SpotConnectTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.collections.chunked
 import kotlin.collections.forEach
 
+/** Creates a ViewModel scoped to this navigation entry using the shared app repositories. */
+@Composable
+private fun profileViewModel(): ProfileViewModel {
+    val app = LocalContext.current.applicationContext as SpotConnectApp
+    val factory =
+        remember(app) {
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                    ProfileViewModel(RoomProfileDataSource(app), app.session) as T
+            }
+        }
+    return viewModel(factory = factory)
+}
+
 /** Connects the profile to its ViewModel and opens the editor when a draft exists. */
 @Composable
 fun ProfileScreen(
     modifier: Modifier = Modifier,
-    profileViewModel: ProfileViewModel = viewModel(),
+    profileViewModel: ProfileViewModel = profileViewModel(),
 ) {
-
     val state = profileViewModel.uiState
     if (state.draft != null) {
-
         BackHandler(onBack = profileViewModel::cancelEdit)
 
         EditProfileScreen(
@@ -70,14 +86,16 @@ fun ProfileScreen(
             onSave = profileViewModel::saveProfile,
             onCancel = profileViewModel::cancelEdit,
             modifier = modifier,
+            isSaving = state.isSaving,
+            saveError = state.error,
         )
         return
     }
 
-
     ProfileContent(
         state = profileViewModel.uiState,
         onEdit = profileViewModel::editProfile,
+        onRetry = profileViewModel::retry,
         onVisibilityChange = profileViewModel::setVisibility,
         onBlockedUsers = { profileViewModel.showNotice("Blocked users list is coming soon.") },
         onLogout = { profileViewModel.showNotice("Log out will be available when authentication is connected.") },
@@ -92,6 +110,7 @@ fun ProfileContent(
     state: ProfileUiState,
     modifier: Modifier = Modifier,
     onEdit: () -> Unit = {},
+    onRetry: () -> Unit = {},
     onVisibilityChange: (Boolean) -> Unit = {},
     onBlockedUsers: () -> Unit = {},
     onLogout: () -> Unit = {},
@@ -106,6 +125,12 @@ fun ProfileContent(
 
         // Having a loading animation in case the state needs it
         if (state.isLoading) CircularProgressIndicator()
+        state.error?.let {
+            Text(it, color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = onRetry, enabled = !state.isLoading) { Text("Retry") }
+        }
+        state.notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (!state.hasProfile) return@Column
 
         ProfilePhoto(state.profile)
 
@@ -129,7 +154,7 @@ fun ProfileContent(
     }
 }
 
-/** Loads a local picture off the UI thread, falling back to an initial if unavailable.
+/** Loads a local or cached cloud picture off the UI thread, falling back to an initial if unavailable.
  * The photo is tappable only when an onClick action is supplied.
  */
 @Composable
@@ -144,9 +169,7 @@ fun ProfilePhoto(
         value =
             withContext(Dispatchers.IO) {
                 runCatching {
-                    context.contentResolver.openInputStream(Uri.parse(uri))?.use {
-                        BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap()
-                    }
+                    loadProfilePhoto(context, uri)?.asImageBitmap()
                 }.getOrNull()
             }
     }
@@ -210,7 +233,7 @@ fun VisibilitySwitch(
                 style = MaterialTheme.typography.titleMedium,
             )
         }
-        Switch(checked = state.isVisible, onCheckedChange = onVisibilityChange)
+        Switch(checked = state.isVisible, onCheckedChange = onVisibilityChange, enabled = !state.isUpdatingVisibility)
     }
 }
 
@@ -248,11 +271,20 @@ fun ProfileTextButtons(
     }
 }
 
-
 @Preview(showBackground = true)
 @Composable
 private fun LoadedProfilePreview() {
-    SpotConnectTheme { Surface { ProfileContent(ProfileUiState()) } }
+    SpotConnectTheme {
+        Surface {
+            ProfileContent(
+                ProfileUiState(
+                    profile = ProfileDetails("Alex Morgan", "alexmorgan", "Enjoying the outdoors."),
+                    friends = listOf("Jamie", "Sam"),
+                    hasProfile = true,
+                ),
+            )
+        }
+    }
 }
 
 @Preview(showBackground = true)
@@ -266,4 +298,3 @@ private fun EmptyProfilePreview() {
 private fun ErrorProfilePreview() {
     SpotConnectTheme { Surface { ProfileContent(ProfileUiState(error = "Unable to load profile. Please try again.")) } }
 }
-
