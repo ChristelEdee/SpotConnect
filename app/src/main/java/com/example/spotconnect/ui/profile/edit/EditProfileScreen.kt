@@ -63,18 +63,22 @@ fun EditProfileScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-
         Text("Edit profile", style = MaterialTheme.typography.displaySmall)
         ProfilePhoto(draft.copy(photoUrl = previewUrl))
         CurrentDisplayNameAndUsername(draft)
 
         HorizontalDivider()
 
-        ProfilePictureProvider(draft, onPhotoUrlChange, photoError, isSaving, previewUrl)
+        ProfilePictureProvider(
+            draft = draft,
+            onPhotoUrlChange = onPhotoUrlChange,
+            photoError = photoError,
+            isSaving = isSaving,
+            onPreview = { previewUrl = draft.photoUrl?.trim()?.ifBlank { null } },
+        )
 
         DisplayNameField(draft, onChange, nameError, !isSaving)
         BioField(draft, onChange, biographyError, !isSaving)
-
 
         saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (isSaving) CircularProgressIndicator()
@@ -129,8 +133,15 @@ fun BioField(
     )
 }
 
+/** Shows the image URL field, validation message, and button to preview the picture. */
 @Composable
-fun ProfilePictureProvider(draft: ProfileDetails, onPhotoUrlChange: (String) -> Unit, photoError: String?, isSaving: Boolean, previewUrl: String?){
+fun ProfilePictureProvider(
+    draft: ProfileDetails,
+    onPhotoUrlChange: (String) -> Unit,
+    photoError: String?,
+    isSaving: Boolean,
+    onPreview: () -> Unit,
+) {
     OutlinedTextField(
         value = draft.photoUrl.orEmpty(),
         onValueChange = onPhotoUrlChange,
@@ -145,7 +156,7 @@ fun ProfilePictureProvider(draft: ProfileDetails, onPhotoUrlChange: (String) -> 
         modifier = Modifier.fillMaxWidth(),
     )
 
-    PreviewProfilePictureButton(draft, isSaving, previewUrl, photoError)
+    PreviewProfilePictureButton(isSaving, photoError, onPreview)
 
     Text(
         "The image must be publicly accessible. A webpage or sharing link may not display a picture.",
@@ -153,11 +164,15 @@ fun ProfilePictureProvider(draft: ProfileDetails, onPhotoUrlChange: (String) -> 
     )
 }
 
+/** Asks the parent to update the preview; disabled while saving or when the URL is invalid. */
 @Composable
-fun PreviewProfilePictureButton(draft: ProfileDetails, isSaving: Boolean, previewUrl: String?, photoError: String?){
-
+fun PreviewProfilePictureButton(
+    isSaving: Boolean,
+    photoError: String?,
+    onPreview: () -> Unit,
+) {
     TextButton(
-        onClick = { previewUrl = draft.photoUrl?.trim()?.ifBlank { null } },
+        onClick = onPreview,
         enabled = !isSaving && photoError == null,
     ) { Text("Preview picture") }
 }
