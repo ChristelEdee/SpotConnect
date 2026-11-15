@@ -18,13 +18,13 @@ import androidx.navigation.compose.rememberNavController
 import com.example.spotconnect.layout.LogOutPrompt
 import com.example.spotconnect.layout.MainLayout
 import com.example.spotconnect.ui.history.HistoryScreen
-import com.example.spotconnect.ui.home.HomeScreen
 import com.example.spotconnect.ui.login.LogInScreen
 import com.example.spotconnect.ui.login.SignUpScreen
 import com.example.spotconnect.ui.profile.ProfileScreen
 import com.example.spotconnect.ui.social.SocialScreen
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
+import com.example.spotconnect.ui.home.HomeRoute as HomeScreenRoute
 
 /**
  * The app's routing, and the only `NavHost` in the app.
@@ -114,7 +114,9 @@ fun Router(modifier: Modifier = Modifier) {
 
                     // History's add button is left at the screen's own default: adding a spot is not
                     // built yet.
-                    composable<HomeRoute> { HomeScreen() }
+                    // Home brings its own ViewModel and step counter; the graph only answers the
+                    // route, so the screen keeps its screen-scoped state.
+                    composable<HomeRoute> { HomeScreenRoute() }
                     composable<SocialRoute> { SocialScreen() }
                     composable<HistoryRoute> { HistoryScreen() }
 

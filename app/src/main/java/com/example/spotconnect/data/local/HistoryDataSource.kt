@@ -1,6 +1,6 @@
 package com.example.spotconnect.data.local
 
-import com.example.spotconnect.SpotConnectApp
+import com.example.spotconnect.provider.AppServices
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -50,7 +50,7 @@ interface HistoryDataSource {
  * connection, and updates itself as the sync writes new encounters and names in.
  */
 class RoomHistoryDataSource(
-    private val app: SpotConnectApp,
+    private val app: AppServices,
 ) : HistoryDataSource {
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun watchEncounters(userId: String): Flow<List<EncounterSummary>> =
