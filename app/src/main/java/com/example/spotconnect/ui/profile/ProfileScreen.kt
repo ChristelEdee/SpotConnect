@@ -144,7 +144,7 @@ fun ProfileContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("My profile", style = MaterialTheme.typography.displaySmall)
+        Text("My Profile", style = MaterialTheme.typography.displaySmall)
 
         // Having a loading animation in case the state needs it
         if (state.isLoading) CircularProgressIndicator()
