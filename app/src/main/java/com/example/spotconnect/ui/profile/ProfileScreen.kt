@@ -19,17 +19,23 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -92,16 +98,28 @@ fun ProfileScreen(
         return
     }
 
-    ProfileContent(
-        state = profileViewModel.uiState,
-        onEdit = profileViewModel::editProfile,
-        onRetry = profileViewModel::retry,
-        onVisibilityChange = profileViewModel::setVisibility,
-        onBlockedUsers = { profileViewModel.showNotice("Blocked users list is coming soon.") },
-        onLogout = onLogout,
-        onDeleteAccount = { profileViewModel.showNotice("Account deletion is not connected in this layout preview.") },
-        modifier = modifier,
-    )
+    val snackbarHost = remember { SnackbarHostState() }
+    LaunchedEffect(state.notice) {
+        val message = state.notice ?: return@LaunchedEffect
+        try {
+            snackbarHost.showSnackbar(message, duration = SnackbarDuration.Short)
+        } finally {
+            // Also consume the message if the user leaves before it disappears.
+            profileViewModel.clearNotice(message)
+        }
+    }
+    Box(modifier = modifier.fillMaxSize()) {
+        ProfileContent(
+            state = profileViewModel.uiState,
+            onEdit = profileViewModel::editProfile,
+            onRetry = profileViewModel::retry,
+            onVisibilityChange = profileViewModel::setVisibility,
+            onBlockedUsers = { profileViewModel.showNotice("Blocked users list is coming soon.") },
+            onLogout = onLogout,
+            onDeleteAccount = { profileViewModel.showNotice("Account deletion is not connected in this layout preview.") },
+        )
+        SnackbarHost(snackbarHost, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
+    }
 }
 
 /** Draws the profile layout using the supplied state and button actions. */
@@ -117,7 +135,12 @@ fun ProfileContent(
     onDeleteAccount: () -> Unit = {},
 ) {
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .background(Brush.verticalGradient(listOf(Color(0xE4DDEADA), Color(0xFFBDDCBD))))
+                .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -129,7 +152,6 @@ fun ProfileContent(
             Text(it, color = MaterialTheme.colorScheme.error)
             TextButton(onClick = onRetry, enabled = !state.isLoading) { Text("Retry") }
         }
-        state.notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         if (!state.hasProfile) return@Column
 
         ProfilePhoto(state.profile)
