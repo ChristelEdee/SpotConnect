@@ -21,11 +21,14 @@ import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.data.sync.DataSyncer
 import com.example.spotconnect.data.sync.SyncQueue
 import com.example.spotconnect.data.sync.WriteQueue
+import com.example.spotconnect.provider.AppServices
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
 
-class SpotConnectApp : Application() {
+class SpotConnectApp :
+    Application(),
+    AppServices {
     val db: SpotConnectDatabase by lazy {
         Room
             .databaseBuilder<SpotConnectDatabase>(this, "spotconnect.db")
@@ -37,7 +40,7 @@ class SpotConnectApp : Application() {
     }
 
     // Who is signed in, shared by everything that needs a user id.
-    val session: SessionProvider by lazy { FirebaseSessionProvider() }
+    override val session: SessionProvider by lazy { FirebaseSessionProvider() }
 
     // The shared backend. Room stays the cache; these sources are the only code that talks to it.
     val firestore: FirebaseFirestore by lazy { Firebase.firestore }
@@ -80,22 +83,22 @@ class SpotConnectApp : Application() {
     }
 
     // The profile of the signed-in user.
-    val users: UserRepository by lazy {
-        UserRepository(db.userDao(), syncQueue, remoteUsers, remoteUsernameClaims, db)
+    override val users: UserRepository by lazy {
+        UserRepository(db.userDao(), syncQueue, remoteUsers, remoteUsernameClaims)
     }
 
-    val encounters: EncounterRepository by lazy { EncounterRepository(db.encounterDao(), syncQueue) }
+    override val encounters: EncounterRepository by lazy { EncounterRepository(db.encounterDao(), syncQueue) }
 
-    val blocks: BlockRepository by lazy { BlockRepository(db.blockDao(), db.friendshipDao(), syncQueue) }
+    override val blocks: BlockRepository by lazy { BlockRepository(db.blockDao(), db.friendshipDao(), syncQueue) }
 
-    val friendships: FriendshipRepository by lazy {
+    override val friendships: FriendshipRepository by lazy {
         FriendshipRepository(db.friendshipDao(), encounters, blocks, syncQueue)
     }
 
-    val tokens: BluetoothTokenRepository by lazy { BluetoothTokenRepository(db.bluetoothTokenDao(), syncQueue) }
+    override val tokens: BluetoothTokenRepository by lazy { BluetoothTokenRepository(db.bluetoothTokenDao(), syncQueue) }
 
     // Follows the signed-in user: fills the cache, and sends what they changed.
-    val sync: DataSyncer by lazy {
+    override val sync: DataSyncer by lazy {
         DataSyncer(
             session = session,
             cache = cache,

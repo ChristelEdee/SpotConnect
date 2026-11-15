@@ -1,0 +1,123 @@
+# Navigation and the shared layout
+
+How the app moves between screens, what draws the bars around them, and where to add the next
+screen. Routes live in `navigation/Route.kt`, the graph in `navigation/Router.kt`, the bars in
+`layout/`, and the app-wide objects screens read are published from `provider/`.
+
+## The layers
+
+```
+MainActivity
+└── SpotConnectTheme
+    └── AppProviders(services = SpotConnectApp)          // provider: LocalAppServices
+        └── Router                                        // the only NavHost
+            └── CompositionLocalProvider(LocalNavigator)  // provider: LocalNavigator
+                └── Surface
+                    └── MainLayout                         // hoisted above the NavHost
+                        ├── AppTopBar                       // only for sections that have one
+                        ├── AppBottomBar                    // only for sections that have one
+                        └── NavHost
+                            ├── LogInRoute
+                            ├── SignUpRoute
+                            ├── HomeRoute
+                            ├── SocialRoute
+                            └── HistoryRoute
+```
+
+Two things about that picture:
+
+- **`MainLayout` is above the `NavHost`, not inside it.** The bars compose once, so they do not
+  animate every time a screen changes, and no screen can paint over them.
+- **Both providers sit at that same level.** A screen navigates through `LocalNavigator.current` (or,
+  more often, a callback the router passed in), and reads repositories through
+  `LocalAppServices.current`. No composable downcasts `applicationContext` any more.
+
+## Routes
+
+A destination is a type, never a string. `navigation/Route.kt` is the only place a destination's
+identity is written down, so a route that no longer exists is a compile error rather than a button
+that opens nothing.
+
+| Route | Screen | Section | Notes |
+|---|---|---|---|
+| `LogInRoute` | `LogInScreen` | `AUTH` | start destination of the app |
+| `SignUpRoute` | `SignUpScreen` | `AUTH` | goes back to Log In |
+| `HomeRoute` | `HomeScreen` | `MAIN` | first tab |
+| `SocialRoute` | `SocialScreen` | `MAIN` | placeholder until issue #11 |
+| `HistoryRoute` | `HistoryScreen` | `MAIN` | |
+
+Routes are `@Serializable`, because Navigation Compose turns the type into the route. The screens
+above take no arguments, so they are `data object`s: one instance, nothing to encode in the back
+stack. The first screen that needs an argument declares a `data class` instead:
+
+```kotlin
+@Serializable
+data class EncounterDetailRoute(val encounterId: String) : Route
+
+composable<EncounterDetailRoute> { entry ->
+    EncounterDetailScreen(encounterId = entry.toRoute<EncounterDetailRoute>().encounterId)
+}
+```
+
+Both sides use the same type, so a missing or mistyped argument fails to compile.
+
+### Why every destination is a direct child of the `NavHost`
+
+The course's nested-graph pattern would put Log In and Sign Up inside an `AuthGraph`. That crashes
+on launch here, and the fix is not a workaround: `NavGraphBuilder.build` resolves the start
+destination only among the root graph's direct children, so a start destination inside a nested
+graph throws
+
+```
+java.lang.IllegalStateException: Cannot find startDestination com.example.spotconnect.navigation.LogInRoute from NavGraph.
+```
+
+The behaviour a nested auth graph would provide is instead in `Navigator.completeAuthentication`,
+which pops through Log In inclusively. If a nested graph is wanted later for a screen that is *not*
+the start destination, add it then — the rules below are what a graph would otherwise enforce.
+
+## Navigation rules
+
+They live in `Navigator`, so no screen has to repeat them:
+
+| Action | What it does | Why |
+|---|---|---|
+| `navigate(route)` | goes to `route`, stack untouched | plain forward navigation |
+| `back()` | pops one destination, returns false at the start | lets the caller decide what "nothing to go back to" means |
+| `completeAuthentication()` | opens `HomeRoute` with `popUpTo<LogInRoute> { inclusive = true }` | signing in removes both gate screens, so back cannot return to them |
+| `selectTab(route)` | pops to `HomeRoute` with `saveState = true`, then restores the tab | tab state is kept, and the stack does not grow with every tab tap |
+
+The tab bar derives its highlighted item from the current destination (`AppBottomBar`), so the
+selected tab can never disagree with the screen on top.
+
+## What the window looks like
+
+`RouteChrome.kt` is the single source of truth for the bars:
+
+- `sectionFor(destination)` maps the current destination to a `ScreenSection` (`AUTH`, `MAIN`, or
+  `null` before anything has resolved).
+- `chromeFor(section)` says which bars that section gets and what the title is.
+
+`AUTH` gets no bars, because the sign-in screens paint their own gradient over the whole window;
+`null` gets no bars either, because drawing them for one frame would flash them over the sign-in
+screen. `RouteChromeTest` pins that down.
+
+## Adding a screen
+
+1. **Route** — add a `@Serializable data object` (or `data class` with arguments) to
+   `navigation/Route.kt`.
+2. **Graph** — add a `composable<YourRoute> { YourScreen(...) }` in `navigation/Router.kt`, and
+   convert the callbacks the screen takes (for example `onBackClick = { navigator.back() }`).
+3. **Section** — add the route to `sectionFor` so the bars are right. A new tab also needs an entry
+   in `AppBottomBar`'s item list, and Home must stay the first tab because `selectTab` pops to it.
+4. **Screen** — take callbacks, not a `NavController`; read data through `LocalAppServices` (or a
+   `remember…State` helper that already does).
+5. **Docs** — add the route to the table above.
+
+## Screens and previews
+
+Screens receive actions as parameters, so `@Preview`s keep working without a provider or a back
+stack: the previews in `ui/home`, `ui/history` and `ui/login` compose the stateless bodies
+(`HomeContent`, `HistoryContent`, the parameterised `LogInScreen` overload). A composable that reads
+`LocalAppServices` or `LocalNavigator` outside a provider throws on purpose — that is a wiring bug,
+not a state the app can be in.

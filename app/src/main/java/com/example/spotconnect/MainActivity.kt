@@ -6,162 +6,34 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import com.example.spotconnect.ui.history.HistoryScreen
-import com.example.spotconnect.ui.home.HomeRoute
-import com.example.spotconnect.ui.login.LogInScreen
-import com.example.spotconnect.ui.profile.ProfileScreen
+import com.example.spotconnect.navigation.Router
+import com.example.spotconnect.provider.AppProviders
 import com.example.spotconnect.ui.theme.SpotConnectTheme
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
 
+/**
+ * The app's only activity.
+ *
+ * It does three things and nothing else: start the sync, publish the app-wide objects, and hand the
+ * window to the router. Screens, routes and bars belong to [Router] and the `navigation` package,
+ * so adding a screen never means editing this file.
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        val app = application as SpotConnectApp
+
         // Keep the local cache in step with the cloud while the app is open.
-        (application as SpotConnectApp).sync.start()
+        app.sync.start()
 
         setContent {
             SpotConnectTheme {
-                RootNavigation()
-            }
-        }
-    }
-}
-
-@Composable
-fun RootNavigation() {
-    val rootNavController = rememberNavController()
-    NavHost(navController = rootNavController, startDestination = "Login") {
-        composable("Login") {
-            LogInScreen(
-                onLoginClick = {
-                    rootNavController.navigate("Main") {
-                        popUpTo("Login") { inclusive = true }
-                    }
-                },
-                onSignUpClick = {
-                    rootNavController.navigate("SignUp")
-                },
-            )
-        }
-        composable("SignUp") {
-            com.example.spotconnect.ui.login.SignUpScreen(
-                onSignUpClick = {
-                    rootNavController.navigate("Main") {
-                        popUpTo(0) { inclusive = true }
-                    }
-                },
-                onLoginClick = {
-                    rootNavController.popBackStack()
-                },
-            )
-        }
-        composable("Main") {
-            MainScreen(
-                onLogout = {
-                    Firebase.auth.signOut()
-                    rootNavController.navigate("Login") {
-                        // Remove the signed-in navigation tree, including saved bottom tabs.
-                        popUpTo(rootNavController.graph.id) { inclusive = false }
-                        launchSingleTop = true
-                    }
-                },
-            )
-        }
-    }
-}
-
-sealed class BottomNavItem(
-    val route: String,
-    val label: String,
-) {
-    data object Home : BottomNavItem("home", "Home")
-
-    data object Social : BottomNavItem("social", "Social")
-
-    data object History : BottomNavItem("history", "History")
-
-    data object Profile : BottomNavItem("profile", "Profile")
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun MainScreen(onLogout: () -> Unit) {
-    val navController = rememberNavController()
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
-
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(title = { Text("SpotConnect") })
-        },
-        bottomBar = {
-            NavigationBar {
-                val items =
-                    listOf(
-                        BottomNavItem.Home,
-                        BottomNavItem.Social,
-                        BottomNavItem.History,
-                        BottomNavItem.Profile,
-                    )
-                items.forEach { item ->
-                    NavigationBarItem(
-                        selected = currentRoute == item.route,
-                        onClick = {
-                            navController.navigate(item.route) {
-                                popUpTo(navController.graph.startDestinationId) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Text(item.label.take(1)) },
-                        label = { Text(item.label) },
-                    )
+                AppProviders(services = app) {
+                    Router()
                 }
             }
-        },
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = BottomNavItem.Home.route,
-            modifier = Modifier.padding(innerPadding),
-        ) {
-            composable(BottomNavItem.Home.route) { HomeRoute() }
-            // Placeholder until the Social screen (issue #11) is built.
-            composable(BottomNavItem.Social.route) { DummyScreen(BottomNavItem.Social.label) }
-            composable(BottomNavItem.History.route) { HistoryScreen() }
-            composable(BottomNavItem.Profile.route) { ProfileScreen(onLogout = onLogout) }
         }
-    }
-}
-
-@Composable
-fun DummyScreen(name: String) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(text = name, style = MaterialTheme.typography.headlineLarge)
     }
 }
 

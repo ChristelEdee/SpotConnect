@@ -25,7 +25,6 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,14 +32,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.spotconnect.SpotConnectApp
 import com.example.spotconnect.data.local.ProfileResult
+import com.example.spotconnect.provider.LocalAppServices
 import com.example.spotconnect.requiredPermissions
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import com.google.firebase.Firebase
@@ -61,8 +59,7 @@ fun SignUpScreen(
     var isSigningUp by rememberSaveable { mutableStateOf(false) }
 
     val auth = Firebase.auth
-    val context = LocalContext.current
-    val userRepository = remember(context) { (context.applicationContext as SpotConnectApp).users }
+    val userRepository = LocalAppServices.current.users
     val scope = rememberCoroutineScope()
 
     // Permissions handling
