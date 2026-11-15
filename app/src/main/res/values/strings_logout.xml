@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shown when back would leave the app, since leaving ends the session. -->
+    <string name="log_out_prompt_title">Log out?</string>
+    <string name="log_out_prompt_message">Going back from here closes SpotConnect and signs you out. You will need to log in again to come back.</string>
+    <string name="log_out_prompt_confirm">Log out</string>
+    <string name="log_out_prompt_cancel">Stay</string>
+</resources>

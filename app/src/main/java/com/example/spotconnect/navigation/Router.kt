@@ -1,21 +1,30 @@
 package com.example.spotconnect.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.spotconnect.layout.LogOutPrompt
 import com.example.spotconnect.layout.MainLayout
 import com.example.spotconnect.ui.history.HistoryScreen
 import com.example.spotconnect.ui.home.HomeScreen
 import com.example.spotconnect.ui.login.LogInScreen
 import com.example.spotconnect.ui.login.SignUpScreen
+import com.example.spotconnect.ui.profile.ProfileScreen
 import com.example.spotconnect.ui.social.SocialScreen
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 
 /**
  * The app's routing, and the only `NavHost` in the app.
@@ -45,8 +54,34 @@ import com.example.spotconnect.ui.social.SocialScreen
 fun Router(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     val navigator = rememberNavigator(navController)
-    val chrome = chromeFor(sectionFor(navigator.currentDestination()))
+    val section = sectionFor(navigator.currentDestination())
+    val chrome = chromeFor(section)
     val title = stringResource(chrome.titleRes)
+
+    // Signing out is asked for twice — by the profile's Log out button, and by backing out of the
+    // tabs — so the work is written once and both callers use it.
+    val signOut = {
+        Firebase.auth.signOut()
+        navigator.completeSignOut()
+    }
+    var isLeavingApp by rememberSaveable { mutableStateOf(false) }
+
+    // Back from the tabs is the one back press that would leave the app and end the session, so it
+    // asks first instead of closing silently. Inside the tabs there is a destination underneath,
+    // and back belongs to it: History returns to Home, and the profile editor cancels its draft.
+    BackHandler(enabled = section == ScreenSection.MAIN && !navigator.canGoBack()) {
+        isLeavingApp = true
+    }
+
+    if (isLeavingApp) {
+        LogOutPrompt(
+            onConfirm = {
+                isLeavingApp = false
+                signOut()
+            },
+            onDismiss = { isLeavingApp = false },
+        )
+    }
 
     CompositionLocalProvider(LocalNavigator provides navigator) {
         Surface(
@@ -82,6 +117,10 @@ fun Router(modifier: Modifier = Modifier) {
                     composable<HomeRoute> { HomeScreen() }
                     composable<SocialRoute> { SocialScreen() }
                     composable<HistoryRoute> { HistoryScreen() }
+
+                    // Logging out from the profile shares the sign-out above, so the button and a
+                    // confirmed back press cannot drift apart.
+                    composable<ProfileRoute> { ProfileScreen(onLogout = signOut) }
                 }
             }
         }
