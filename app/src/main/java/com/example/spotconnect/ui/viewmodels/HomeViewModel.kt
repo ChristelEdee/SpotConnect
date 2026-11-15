@@ -21,7 +21,7 @@ import java.util.Calendar
 class HomeViewModel(
     source: HomeDataSource,
     session: SessionProvider,
-    recentWindowStart: () -> Long = ::startOfRecentWindow,
+    recentWindowStart: () -> Long = { startOfRecentWindow() },
 ) : ViewModel() {
     private val emptySummary = HomeSummary(User.DEFAULT_DAILY_STEP_GOAL, 0)
 
@@ -52,9 +52,8 @@ class HomeViewModel(
 }
 
 /** Midnight six days ago, preserving the existing seven-day encounter window. */
-internal fun startOfRecentWindow(): Long =
-    Calendar
-        .getInstance()
+internal fun startOfRecentWindow(now: Calendar = Calendar.getInstance()): Long =
+    (now.clone() as Calendar)
         .apply {
             add(Calendar.DAY_OF_YEAR, -6)
             set(Calendar.HOUR_OF_DAY, 0)
