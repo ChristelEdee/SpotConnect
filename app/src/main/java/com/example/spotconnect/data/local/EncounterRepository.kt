@@ -1,6 +1,7 @@
 package com.example.spotconnect.data.local
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlin.time.Duration.Companion.minutes
 
 class EncounterRepository(
@@ -26,6 +27,20 @@ class EncounterRepository(
     // Watch all of a user's encounters.
     // Used by the History screen.
     fun watchAllEncounters(ownerId: String): Flow<List<Encounter>> = encounterDao.watchAllEncounters(ownerId)
+
+    // Watch the encounters to show in History: the user's own, minus anyone hidden by a block.
+    // A block hides both users from each other, so pass both directions.
+    // Used by the History screen.
+    fun watchVisibleEncounters(
+        ownerId: String,
+        hiddenUserIds: Flow<Set<String>>,
+    ): Flow<List<Encounter>> =
+        combine(
+            encounterDao.watchAllEncounters(ownerId),
+            hiddenUserIds,
+        ) { encounters, hidden ->
+            encounters.filterNot { it.otherUserId in hidden }
+        }
 
     // Watch a user's encounters since a given time.
     // Used by the History screen.
@@ -54,7 +69,8 @@ class EncounterRepository(
     ) = encounterDao.deleteEncounter(encounterId, ownerId)
 
     // Delete every encounter with a person.
-    // Used when blocking someone.
+    // A block only hides the person (see watchVisibleEncounters); this is for when the user
+    // chooses to remove them from their history for good.
     suspend fun deleteAllEncountersWith(
         ownerId: String,
         otherUserId: String,

@@ -2,36 +2,42 @@ package com.example.spotconnect.data.local
 
 import kotlinx.coroutines.flow.Flow
 
-enum class FriendRequestResult { SENT, CANNOT_ADD_SELF, NEVER_MET, ALREADY_EXISTS }
+enum class FriendRequestResult { SENT, CANNOT_ADD_SELF, NEVER_MET, ALREADY_EXISTS, BLOCKED }
 
 class FriendshipRepository(
     private val friendshipDao: FriendshipDao,
     private val encounterRepository: EncounterRepository,
+    private val blockRepository: BlockRepository,
 ) {
-    // Send a friend request to a user.
+    // Send a friend request from the current user to someone they have met.
     suspend fun sendFriendRequest(
-        receiverId: String,
-        requesterId: String,
+        currentUserId: String,
+        otherUserId: String,
     ): FriendRequestResult {
         // A user can't send a request to themselves.
-        if (receiverId == requesterId) {
+        if (currentUserId == otherUserId) {
             return FriendRequestResult.CANNOT_ADD_SELF
         }
 
+        // A block in either direction stops a request, because the two users can't see each other.
+        if (blockRepository.isBlockedBetween(currentUserId, otherUserId)) {
+            return FriendRequestResult.BLOCKED
+        }
+
         // A request can only be sent to someone the user has met at least once.
-        if (!encounterRepository.hasEverMet(receiverId, requesterId)) {
+        if (!encounterRepository.hasEverMet(currentUserId, otherUserId)) {
             return FriendRequestResult.NEVER_MET
         }
 
         // Only one friendship record can exist for a pair.
-        if (friendshipDao.getFriendshipBetween(receiverId, requesterId) != null) {
+        if (friendshipDao.getFriendshipBetween(currentUserId, otherUserId) != null) {
             return FriendRequestResult.ALREADY_EXISTS
         }
 
         val request =
             Friendship(
-                requesterId = receiverId,
-                receiverId = requesterId,
+                requesterId = currentUserId,
+                receiverId = otherUserId,
                 createdAt = System.currentTimeMillis(),
             )
         friendshipDao.saveFriendship(request)
