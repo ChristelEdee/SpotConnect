@@ -25,7 +25,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.spotconnect.ui.history.HistoryScreen
-import com.example.spotconnect.ui.home.HomeScreen
+import com.example.spotconnect.ui.home.HomeRoute
 import com.example.spotconnect.ui.login.LogInScreen
 import com.example.spotconnect.ui.profile.ProfileScreen
 import com.example.spotconnect.ui.theme.SpotConnectTheme
@@ -149,7 +149,7 @@ fun MainScreen(onLogout: () -> Unit) {
             startDestination = BottomNavItem.Home.route,
             modifier = Modifier.padding(innerPadding),
         ) {
-            composable(BottomNavItem.Home.route) { HomeScreen() }
+            composable(BottomNavItem.Home.route) { HomeRoute() }
             // Placeholder until the Social screen (issue #11) is built.
             composable(BottomNavItem.Social.route) { DummyScreen(BottomNavItem.Social.label) }
             composable(BottomNavItem.History.route) { HistoryScreen() }

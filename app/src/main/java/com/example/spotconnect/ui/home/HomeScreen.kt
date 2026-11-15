@@ -32,34 +32,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
 import com.example.spotconnect.ui.steps.StepCountStatus
-import com.example.spotconnect.ui.steps.rememberStepCountState
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import java.text.NumberFormat
 
 // Home screen (issue #9), based on the Home mock-up in the Milestone 2b design document.
-// Today's steps come from the phone's step counter (task 7). The step chart and the map are
-// grey placeholders for now, and the other numbers come from dummy data (HomeSummary).
+// HomeRoute supplies the step count and database summary. The step chart and map are
+// grey placeholders for now; sample data is used only by previews.
 // The top bar (profile, notifications, settings) and the bottom navigation bar are part
 // of the shared layout, so they are not drawn here.
 
+/** Draws Home from supplied state and actions, without creating a ViewModel or sensor. */
 @Composable
 fun HomeScreen(
-    modifier: Modifier = Modifier,
-    summary: HomeSummary = rememberHomeSummary(),
-) {
-    val stepCount = rememberStepCountState()
-
-    HomeContent(
-        summary = summary,
-        stepCount = stepCount.status,
-        onStepCountActionClick = stepCount.onActionClick,
-        modifier = modifier,
-    )
-}
-
-/** The Home screen layout on its own, without the step counter, so it can be previewed. */
-@Composable
-fun HomeContent(
     summary: HomeSummary,
     stepCount: StepCountStatus,
     onStepCountActionClick: () -> Unit,
@@ -295,7 +279,7 @@ private fun PlaceholderBox(
 private fun HomeScreenPreview() {
     SpotConnectTheme {
         Surface {
-            HomeContent(
+            HomeScreen(
                 summary = dummyHomeSummary,
                 stepCount = StepCountStatus.Counting(steps = 8150),
                 onStepCountActionClick = {},
@@ -309,7 +293,7 @@ private fun HomeScreenPreview() {
 private fun HomeScreenPermissionNeededPreview() {
     SpotConnectTheme {
         Surface {
-            HomeContent(
+            HomeScreen(
                 summary = dummyHomeSummary,
                 stepCount = StepCountStatus.PermissionNeeded,
                 onStepCountActionClick = {},
