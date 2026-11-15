@@ -1,8 +1,5 @@
 package com.example.spotconnect.ui.profile.edit
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,11 +18,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.spotconnect.data.local.profilePhotoUrlError
 import com.example.spotconnect.ui.profile.ProfilePhoto
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import com.example.spotconnect.ui.viewmodels.BIO_LIMIT
@@ -34,45 +36,22 @@ import com.example.spotconnect.ui.viewmodels.ProfileDetails
 import com.example.spotconnect.ui.viewmodels.bioError
 import com.example.spotconnect.ui.viewmodels.displayNameError
 
-/** Sets up the picture picker and validates the draft before drawing the edit form.
- * Selected pictures are passed to the caller; they are not uploaded here.
- */
+/** Edits profile text and an image URL; changes are committed only by Save. */
 @Composable
 fun EditProfileScreen(
     draft: ProfileDetails,
     onChange: (String, String) -> Unit,
-    onPhotoSelected: (String) -> Unit,
+    onPhotoUrlChange: (String) -> Unit,
     onSave: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     isSaving: Boolean = false,
     saveError: String? = null,
 ) {
-    val picker =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            uri?.let { onPhotoSelected(it.toString()) }
-        }
     val nameError = displayNameError(draft.displayName)
     val biographyError = bioError(draft.bio)
-    val pickPhoto = { if (!isSaving) picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-
-    EditProfileScreen(modifier, draft, pickPhoto, onChange, nameError, biographyError, onCancel, onSave, isSaving, saveError)
-}
-
-/** Draws the profile header, editable fields, and Save/Cancel buttons. */
-@Composable
-fun EditProfileScreen(
-    modifier: Modifier,
-    draft: ProfileDetails,
-    pickPhoto: () -> Unit,
-    onChange: (String, String) -> Unit,
-    nameError: String?,
-    biographyError: String?,
-    onCancel: () -> Unit,
-    onSave: () -> Unit,
-    isSaving: Boolean = false,
-    saveError: String? = null,
-) {
+    val photoError = profilePhotoUrlError(draft.photoUrl.orEmpty())
+    var previewUrl by remember { mutableStateOf(draft.photoUrl) }
     Column(
         modifier =
             modifier
@@ -84,29 +63,36 @@ fun EditProfileScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("Edit profile", style = MaterialTheme.typography.displaySmall)
-
-        ProfilePictureEditor(draft, pickPhoto)
+        ProfilePhoto(draft.copy(photoUrl = previewUrl))
         CurrentDisplayNameAndUsername(draft)
-
         HorizontalDivider()
-
+        OutlinedTextField(
+            value = draft.photoUrl.orEmpty(),
+            onValueChange = onPhotoUrlChange,
+            label = { Text("Profile image URL") },
+            placeholder = { Text("https://example.com/photo.jpg") },
+            isError = photoError != null,
+            enabled = !isSaving,
+            singleLine = true,
+            supportingText = {
+                Text(photoError ?: "Paste a direct HTTPS link to an image. Leave blank to remove your picture.")
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        TextButton(
+            onClick = { previewUrl = draft.photoUrl?.trim()?.ifBlank { null } },
+            enabled = !isSaving && photoError == null,
+        ) { Text("Preview picture") }
+        Text(
+            "The image must be publicly accessible. A webpage or sharing link may not display a picture.",
+            style = MaterialTheme.typography.bodySmall,
+        )
         DisplayNameField(draft, onChange, nameError, !isSaving)
         BioField(draft, onChange, biographyError, !isSaving)
         saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (isSaving) CircularProgressIndicator()
-
-        EditProfileButtons(onCancel, onSave, nameError, biographyError, isSaving)
+        EditProfileButtons(onCancel, onSave, nameError, biographyError, isSaving, photoError)
     }
-}
-
-/** Shows the draft picture and opens the picker when the photo or button is tapped. */
-@Composable
-fun ProfilePictureEditor(
-    draft: ProfileDetails,
-    pickPhoto: () -> Unit,
-) {
-    ProfilePhoto(draft, onClick = pickPhoto)
-    TextButton(onClick = pickPhoto) { Text("Change photo") }
 }
 
 /** Shows the draft's display name and the read-only username in the header. */
@@ -164,13 +150,18 @@ fun EditProfileButtons(
     nameError: String?,
     biographyError: String?,
     isSaving: Boolean = false,
+    photoError: String? = null,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Cancel changes
         TextButton(onClick = onCancel, enabled = !isSaving, modifier = Modifier.weight(1f)) { Text("Cancel", fontSize = 20.sp) }
 
         // Save changes
-        Button(onClick = onSave, enabled = !isSaving && nameError == null && biographyError == null, modifier = Modifier.weight(1f)) {
+        Button(
+            onClick = onSave,
+            enabled = !isSaving && nameError == null && biographyError == null && photoError == null,
+            modifier = Modifier.weight(1f),
+        ) {
             Text(if (isSaving) "Saving…" else "Save changes", fontSize = 20.sp)
         }
     }

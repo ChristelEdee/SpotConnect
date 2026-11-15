@@ -2,16 +2,14 @@ package com.example.spotconnect.ui.profile
 
 import androidx.lifecycle.ViewModelStore
 import com.example.spotconnect.data.local.ProfileDataSource
-import com.example.spotconnect.data.local.ProfilePhotoException
 import com.example.spotconnect.data.local.User
-import com.example.spotconnect.data.local.photoUploadError
+import com.example.spotconnect.data.local.profilePhotoUrlError
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.ui.viewmodels.BIO_LIMIT
 import com.example.spotconnect.ui.viewmodels.DISPLAY_NAME_LIMIT
 import com.example.spotconnect.ui.viewmodels.ProfileViewModel
 import com.example.spotconnect.ui.viewmodels.bioError
 import com.example.spotconnect.ui.viewmodels.displayNameError
-import com.google.firebase.storage.StorageException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -61,25 +59,49 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun storageFailuresExplainPermissionsAndMissingBucket() {
-        assertTrue(photoUploadError(StorageException.ERROR_NOT_AUTHORIZED).contains("rules"))
-        assertTrue(photoUploadError(StorageException.ERROR_BUCKET_NOT_FOUND).contains("not configured"))
-        assertTrue(photoUploadError(StorageException.ERROR_QUOTA_EXCEEDED).contains("quota"))
+    fun imageUrlsMustBeHttpsAndCanBeEmpty() {
+        assertNull(profilePhotoUrlError(""))
+        assertNull(profilePhotoUrlError(" https://example.com/image.png?size=small "))
+        listOf(
+            "http://example.com/image.png",
+            "content://photo",
+            "not a url",
+            "https://",
+            "https://user:pass@example.com/a",
+        ).forEach {
+            assertNotNull(profilePhotoUrlError(it))
+        }
     }
 
     @Test
-    fun photoFailureMessageReachesEditorAndKeepsDraft() =
+    fun imageUrlSavesDirectlyAndBlankRemovesPicture() =
         runTest(dispatcher) {
             val vm = viewModel()
             advanceUntilIdle()
             vm.editProfile()
-            vm.setPhoto("content://new")
-            source.photoError = ProfilePhotoException("Choose a picture smaller than 5 MB.")
+            vm.setPhoto(" https://example.com/new ")
             vm.saveProfile()
             advanceUntilIdle()
-            assertEquals("Choose a picture smaller than 5 MB.", vm.uiState.error)
+            assertEquals("https://example.com/new", source.user.value?.photoUrl)
+            assertNull(vm.uiState.draft)
+            vm.editProfile()
+            vm.setPhoto("  ")
+            vm.saveProfile()
+            advanceUntilIdle()
+            assertNull(source.user.value?.photoUrl)
+        }
+
+    @Test
+    fun invalidImageUrlKeepsDraftAndDoesNotSave() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+            vm.editProfile()
+            vm.setPhoto("not a url")
+            vm.saveProfile()
+            advanceUntilIdle()
+            assertNotNull(vm.uiState.error)
             assertNotNull(vm.uiState.draft)
-            assertFalse(vm.uiState.isSaving)
             assertEquals(0, source.saves)
         }
 
@@ -102,19 +124,18 @@ class ProfileViewModelTest {
             advanceUntilIdle()
             vm.editProfile()
             vm.updateDraft("Draft name", "Draft bio")
-            vm.setPhoto("content://photo")
+            vm.setPhoto("https://example.com/photo")
             source.user.value = source.user.value!!.copy(displayName = "Remote change")
             advanceUntilIdle()
             assertEquals("Draft name", vm.uiState.draft?.displayName)
             vm.cancelEdit()
             assertNull(vm.uiState.draft)
             assertEquals("Remote change", vm.uiState.profile.displayName)
-            assertEquals(0, source.uploads)
             assertEquals(0, source.saves)
         }
 
     @Test
-    fun savesTextWithoutUploadAndPreservesUneditedSettings() =
+    fun savesTextAndPreservesUneditedSettings() =
         runTest(dispatcher) {
             val vm = viewModel()
             advanceUntilIdle()
@@ -126,7 +147,6 @@ class ProfileViewModelTest {
             assertEquals("New name", source.user.value?.displayName)
             assertEquals("alex", source.user.value?.username)
             assertEquals(12000, source.user.value?.dailyStepGoal)
-            assertEquals(0, source.uploads)
             assertEquals(1, source.saves)
         }
 
@@ -144,20 +164,20 @@ class ProfileViewModelTest {
         }
 
     @Test
-    fun failedUploadKeepsOldPictureAndDraftForRetry() =
+    fun failedSaveKeepsOldPictureAndDraftForRetry() =
         runTest(dispatcher) {
             val vm = viewModel()
             advanceUntilIdle()
             vm.editProfile()
-            vm.setPhoto("content://new")
-            source.uploadFails = true
+            vm.setPhoto("https://example.com/new")
+            source.saveFails = true
             vm.saveProfile()
             advanceUntilIdle()
             assertEquals("https://example.com/old", source.user.value?.photoUrl)
-            assertEquals("content://new", vm.uiState.draft?.photoUri)
+            assertEquals("https://example.com/new", vm.uiState.draft?.photoUrl)
             assertNotNull(vm.uiState.error)
             assertFalse(vm.uiState.isSaving)
-            source.uploadFails = false
+            source.saveFails = false
             vm.saveProfile()
             advanceUntilIdle()
             assertEquals("https://example.com/new", source.user.value?.photoUrl)
@@ -181,19 +201,19 @@ class ProfileViewModelTest {
         }
 
     @Test
-    fun switchingAccountCancelsUploadAndClearsPreviousUser() =
+    fun switchingAccountCancelsSaveAndClearsPreviousUser() =
         runTest(dispatcher) {
             val vm = viewModel()
             advanceUntilIdle()
             vm.editProfile()
-            vm.setPhoto("content://new")
-            source.uploadGate = CompletableDeferred()
+            vm.setPhoto("https://example.com/new")
+            source.saveGate = CompletableDeferred()
             vm.saveProfile()
             advanceUntilIdle()
             assertTrue(vm.uiState.isSaving)
             session.ids.value = null
             advanceUntilIdle()
-            source.uploadGate!!.complete(Unit)
+            source.saveGate!!.complete(Unit)
             advanceUntilIdle()
             assertFalse(vm.uiState.hasProfile)
             assertEquals("", vm.uiState.profile.displayName)
@@ -226,12 +246,9 @@ class ProfileViewModelTest {
     private class FakeSource : ProfileDataSource {
         val user = MutableStateFlow<User?>(User("u1", "alex", "Alex", photoUrl = "https://example.com/old", dailyStepGoal = 12000))
         var saves = 0
-        var uploads = 0
         var refreshes = 0
-        var uploadFails = false
-        var photoError: ProfilePhotoException? = null
         var saveFails = false
-        var uploadGate: CompletableDeferred<Unit>? = null
+        var saveGate: CompletableDeferred<Unit>? = null
 
         override fun watchProfile(userId: String) = user
 
@@ -247,6 +264,7 @@ class ProfileViewModelTest {
             bio: String,
             photoUrl: String?,
         ) {
+            saveGate?.await()
             check(!saveFails)
             saves++
             user.value = user.value!!.copy(displayName = name, bio = bio, photoUrl = photoUrl)
@@ -256,19 +274,9 @@ class ProfileViewModelTest {
             userId: String,
             visible: Boolean,
         ) {
+            saveGate?.await()
             check(!saveFails)
             user.value = user.value!!.copy(visible = visible)
-        }
-
-        override suspend fun uploadPhoto(
-            userId: String,
-            uri: String,
-        ): String {
-            uploads++
-            uploadGate?.await()
-            photoError?.let { throw it }
-            check(!uploadFails)
-            return "https://example.com/new"
         }
     }
 }

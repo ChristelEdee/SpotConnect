@@ -47,6 +47,7 @@ class UserRepository(
         bio: String,
         photoUrl: String?,
     ) = database.withTransaction {
+        require(profilePhotoUrlError(photoUrl.orEmpty()) == null) { "Invalid profile image URL." }
         val current = checkNotNull(userDao.getUser(userId)) { "Profile is not available yet." }
         userDao.saveUser(current.copy(displayName = displayName, bio = bio, photoUrl = photoUrl))
         syncQueue.queueUpsert(SyncCollection.USERS, userId, userId)

@@ -3,20 +3,22 @@ package com.example.spotconnect.ui.profile
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.net.Uri
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
-/** Reads local picker images or caches HTTPS pictures so previously viewed photos work offline. */
+/** Caches HTTPS image links so previously viewed pictures remain available offline. */
 internal fun loadProfilePhoto(
     context: Context,
     location: String,
 ): Bitmap? {
     val options = BitmapFactory.Options().apply { inSampleSize = 4 }
-    if (!location.startsWith("https://")) {
-        return context.contentResolver.openInputStream(Uri.parse(location))?.use { BitmapFactory.decodeStream(it, null, options) }
+    if (com.example.spotconnect.data.local
+            .profilePhotoUrlError(location) != null ||
+        location.isBlank()
+    ) {
+        return null
     }
     val key = MessageDigest.getInstance("SHA-256").digest(location.toByteArray()).joinToString("") { "%02x".format(it) }
     val directory = File(context.cacheDir, "profile_photos").apply { mkdirs() }
