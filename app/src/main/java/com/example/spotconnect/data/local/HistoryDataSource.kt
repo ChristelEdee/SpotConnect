@@ -1,0 +1,91 @@
+package com.example.spotconnect.data.local
+
+import com.example.spotconnect.SpotConnectApp
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+
+/**
+ * One encounter as the History screen needs to draw it, and nothing more.
+ *
+ * This is the data layer's view of a row: the raw [Encounter] plus the two things the screen cannot
+ * work out on its own, the other person's name and whether they are a friend already. Keeping it
+ * here, rather than handing the UI model across, is what stops `data/` from depending on
+ * `ui/history/`; the ViewModel turns these into `HistoryEncounter`s.
+ *
+ * @property id the encounter's own id, used as the list key.
+ * @property otherName the other person's display name, or null while their profile hasn't synced.
+ * @property time when the two phones met, used for the day heading.
+ * @property isFriend true when an accepted friendship already exists.
+ */
+data class EncounterSummary(
+    val id: String,
+    val otherName: String?,
+    val time: Long,
+    val isFriend: Boolean,
+)
+
+/**
+ * The encounters the History screen shows, already filtered by blocks.
+ *
+ * The screen depends on this rather than on four repositories, so its ViewModel can be driven by a
+ * test double. Adding "who was met" to the screen means changing one implementation, not every
+ * caller.
+ */
+interface HistoryDataSource {
+    /**
+     * The visible encounters of [userId], newest first, emitted again whenever the cache changes.
+     *
+     * Encounter ids hidden by a block in either direction are left out, because a block hides both
+     * people from each other.
+     */
+    fun watchEncounters(userId: String): Flow<List<EncounterSummary>>
+}
+
+/**
+ * [HistoryDataSource] over the Room cache the shared sync fills from Firestore.
+ *
+ * Nothing here reads the network: the list is available immediately and after a restart without a
+ * connection, and updates itself as the sync writes new encounters and names in.
+ */
+class RoomHistoryDataSource(
+    private val app: SpotConnectApp,
+) : HistoryDataSource {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun watchEncounters(userId: String): Flow<List<EncounterSummary>> =
+        app.encounters
+            .watchVisibleEncounters(userId, app.blocks.watchHiddenUserIds(userId))
+            .flatMapLatest { encounters ->
+                val otherUserIds = encounters.map { it.otherUserId }.distinct()
+                combine(
+                    app.users.watchUsers(otherUserIds),
+                    app.friendships.watchFriends(userId),
+                ) { profiles, friendships ->
+                    val names = profiles.associate { it.userId to it.displayName }
+                    val friends = friendIds(friendships, userId)
+                    encounters.map { encounter ->
+                        EncounterSummary(
+                            id = encounter.encounterId,
+                            otherName = names[encounter.otherUserId],
+                            time = encounter.time,
+                            isFriend = encounter.otherUserId in friends,
+                        )
+                    }
+                }
+            }
+}
+
+/** The people [userId] is friends with, whichever side of the row has their id. */
+private fun friendIds(
+    friendships: List<Friendship>,
+    userId: String,
+): Set<String> =
+    friendships
+        .mapNotNull { friendship ->
+            when (userId) {
+                friendship.requesterId -> friendship.receiverId
+                friendship.receiverId -> friendship.requesterId
+                else -> null
+            }
+        }.toSet()
