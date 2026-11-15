@@ -29,6 +29,8 @@ import com.example.spotconnect.ui.home.HomeScreen
 import com.example.spotconnect.ui.login.LogInScreen
 import com.example.spotconnect.ui.profile.ProfileScreen
 import com.example.spotconnect.ui.theme.SpotConnectTheme
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,7 +77,16 @@ fun RootNavigation() {
             )
         }
         composable("Main") {
-            MainScreen()
+            MainScreen(
+                onLogout = {
+                    Firebase.auth.signOut()
+                    rootNavController.navigate("Login") {
+                        // Remove the signed-in navigation tree, including saved bottom tabs.
+                        popUpTo(rootNavController.graph.id) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+            )
         }
     }
 }
@@ -95,7 +106,7 @@ sealed class BottomNavItem(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen() {
+fun MainScreen(onLogout: () -> Unit) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -142,7 +153,7 @@ fun MainScreen() {
             // Placeholder until the Social screen (issue #11) is built.
             composable(BottomNavItem.Social.route) { DummyScreen(BottomNavItem.Social.label) }
             composable(BottomNavItem.History.route) { HistoryScreen() }
-            composable(BottomNavItem.Profile.route) { ProfileScreen() }
+            composable(BottomNavItem.Profile.route) { ProfileScreen(onLogout = onLogout) }
         }
     }
 }
