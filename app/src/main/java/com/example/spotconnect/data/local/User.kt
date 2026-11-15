@@ -15,7 +15,7 @@ import androidx.room.PrimaryKey
  * @property userId the id of the user. Once the account is in the cloud this is the Firebase uid.
  * @property username the handle the user is known by. Unique across all users.
  * @property age null until the user fills in their profile.
- * @property photoUrl null until a profile picture is uploaded to Firebase Storage.
+ * @property photoUrl a public HTTPS image URL, or null when no picture is set.
  * @property bio null until the user writes one.
  * @property visible false when the user doesn't want to be discoverable by other users.
  * @property dailyStepGoal the number of steps the Home screen counts up to.

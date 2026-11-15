@@ -3,7 +3,6 @@ package com.example.spotconnect.ui.profile
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -82,7 +81,7 @@ fun ProfileScreen(
         EditProfileScreen(
             draft = state.draft,
             onChange = profileViewModel::updateDraft,
-            onPhotoSelected = profileViewModel::setPhoto,
+            onPhotoUrlChange = profileViewModel::setPhoto,
             onSave = profileViewModel::saveProfile,
             onCancel = profileViewModel::cancelEdit,
             modifier = modifier,
@@ -154,18 +153,13 @@ fun ProfileContent(
     }
 }
 
-/** Loads a local or cached cloud picture off the UI thread, falling back to an initial if unavailable.
- * The photo is tappable only when an onClick action is supplied.
- */
+/** Loads an HTTPS image or its cached copy, falling back to an initial if unavailable. */
 @Composable
-fun ProfilePhoto(
-    profile: ProfileDetails,
-    onClick: (() -> Unit)? = null,
-) {
+fun ProfilePhoto(profile: ProfileDetails) {
     val context = LocalContext.current
-    val bitmap by produceState<ImageBitmap?>(null, profile.photoUri) {
+    val bitmap by produceState<ImageBitmap?>(null, profile.photoUrl) {
         value = null
-        val uri = profile.photoUri ?: return@produceState
+        val uri = profile.photoUrl ?: return@produceState
         value =
             withContext(Dispatchers.IO) {
                 runCatching {
@@ -174,16 +168,13 @@ fun ProfilePhoto(
             }
     }
     val photo = bitmap
-    val photoModifier =
-        Modifier.size(104.dp).clip(CircleShape).then(
-            if (onClick != null) Modifier.clickable(onClickLabel = "Change profile photo", onClick = onClick) else Modifier,
-        )
+    val photoModifier = Modifier.size(104.dp).clip(CircleShape)
     if (photo == null) {
         InitialAvatar(profile.displayName, photoModifier)
     } else {
         Image(
             bitmap = photo,
-            contentDescription = if (onClick != null) "Profile photo. Tap to change" else "Profile photo",
+            contentDescription = "Profile photo",
             modifier = photoModifier,
             contentScale = ContentScale.Crop,
         )

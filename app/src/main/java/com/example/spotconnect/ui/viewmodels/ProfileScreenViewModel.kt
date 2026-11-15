@@ -6,8 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.spotconnect.data.local.ProfileDataSource
-import com.example.spotconnect.data.local.ProfilePhotoException
 import com.example.spotconnect.data.local.User
+import com.example.spotconnect.data.local.profilePhotoUrlError
 import com.example.spotconnect.data.session.SessionProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -32,7 +32,7 @@ data class ProfileDetails(
     val displayName: String = "",
     val username: String = "",
     val bio: String = "",
-    val photoUri: String? = null,
+    val photoUrl: String? = null,
 )
 
 /** The cached profile, unsaved edits, and loading/error states. */
@@ -140,12 +140,12 @@ class ProfileViewModel(
         if (!uiState.isSaving) uiState = uiState.copy(draft = null, error = null)
     }
 
-    /** Uploads a new picture first, then saves validated fields in Room for synchronization. */
+    /** Saves validated text and an optional image URL in Room for synchronization. */
     fun saveProfile() {
         val draft = uiState.draft ?: return
         val userId = session.currentUserId ?: return
         if (uiState.isSaving) return
-        val error = displayNameError(draft.displayName) ?: bioError(draft.bio)
+        val error = displayNameError(draft.displayName) ?: bioError(draft.bio) ?: profilePhotoUrlError(draft.photoUrl.orEmpty())
         if (error != null) {
             uiState = uiState.copy(error = error)
             return
@@ -154,24 +154,17 @@ class ProfileViewModel(
         writeJob =
             viewModelScope.launch {
                 try {
-                    var photo = draft.photoUri
-                    if (photo != null && !photo.startsWith("https://")) {
-                        photo = source.uploadPhoto(userId, photo)
-                        // Reuse the uploaded URL if a subsequent local save fails.
-                        uiState = uiState.copy(draft = draft.copy(photoUri = photo))
-                    }
+                    val photo = draft.photoUrl?.trim()?.ifBlank { null }
                     check(session.currentUserId == userId) { "The signed-in account changed." }
                     source.save(userId, draft.displayName.trim(), draft.bio.trim(), photo)
                     uiState =
                         uiState.copy(
-                            profile = draft.copy(displayName = draft.displayName.trim(), bio = draft.bio.trim(), photoUri = photo),
+                            profile = draft.copy(displayName = draft.displayName.trim(), bio = draft.bio.trim(), photoUrl = photo),
                             draft = null,
                             notice = "Saved on this device. Cloud sync will finish when connected.",
                         )
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (error: ProfilePhotoException) {
-                    uiState = uiState.copy(error = error.message)
                 } catch (_: Exception) {
                     uiState = uiState.copy(error = "Your profile could not be saved on this device. Please try again.")
                 } finally {
@@ -201,8 +194,8 @@ class ProfileViewModel(
     }
 
     /** Keeps the chosen picture in the draft until Save. */
-    fun setPhoto(uri: String) {
-        if (!uiState.isSaving) uiState = uiState.copy(draft = uiState.draft?.copy(photoUri = uri), error = null)
+    fun setPhoto(url: String) {
+        if (!uiState.isSaving) uiState = uiState.copy(draft = uiState.draft?.copy(photoUrl = url), error = null)
     }
 
     fun showNotice(message: String) {
