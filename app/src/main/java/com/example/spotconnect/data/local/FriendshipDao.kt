@@ -11,6 +11,20 @@ interface FriendshipDao {
     @Upsert
     suspend fun saveFriendship(friendship: Friendship): Long
 
+    // Every friendship cached for a user, in both directions. Used by the sync to keep queued rows.
+    @Query("SELECT * FROM friendship WHERE requesterId = :userId OR receiverId = :userId")
+    suspend fun getFriendshipsInvolving(userId: String): List<Friendship>
+
+    // Save a batch of friendships, replacing any copy already cached.
+    // Used by the sync that mirrors the cloud into this cache.
+    @Upsert
+    suspend fun saveFriendships(friendships: List<Friendship>)
+
+    // Drop every cached friendship involving a user, in both directions, before the cloud copies
+    // are written back. Used by the sync.
+    @Query("DELETE FROM friendship WHERE requesterId = :userId OR receiverId = :userId")
+    suspend fun deleteFriendshipsInvolving(userId: String)
+
     // Only one friendship can exist between two users.
     @Query(
         "SELECT * FROM friendship " +

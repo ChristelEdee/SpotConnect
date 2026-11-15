@@ -33,6 +33,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Keep the local cache in step with the cloud while the app is open.
+        (application as SpotConnectApp).sync.start()
+
         setContent {
             SpotConnectTheme {
                 RootNavigation()

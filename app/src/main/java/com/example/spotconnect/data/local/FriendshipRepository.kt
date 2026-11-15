@@ -1,5 +1,6 @@
 package com.example.spotconnect.data.local
 
+import com.example.spotconnect.data.sync.SyncQueue
 import kotlinx.coroutines.flow.Flow
 
 enum class FriendRequestResult { SENT, CANNOT_ADD_SELF, NEVER_MET, ALREADY_EXISTS, BLOCKED }
@@ -8,6 +9,7 @@ class FriendshipRepository(
     private val friendshipDao: FriendshipDao,
     private val encounterRepository: EncounterRepository,
     private val blockRepository: BlockRepository,
+    private val syncQueue: SyncQueue,
 ) {
     // Send a friend request from the current user to someone they have met.
     suspend fun sendFriendRequest(
@@ -41,6 +43,7 @@ class FriendshipRepository(
                 createdAt = System.currentTimeMillis(),
             )
         friendshipDao.saveFriendship(request)
+        syncQueue.queueUpsert(SyncCollection.FRIENDSHIPS, currentUserId, currentUserId, otherUserId)
         return FriendRequestResult.SENT
     }
 
@@ -48,19 +51,28 @@ class FriendshipRepository(
     suspend fun acceptRequest(
         requesterId: String,
         receiverId: String,
-    ) = friendshipDao.updateStatus(requesterId, receiverId, FriendshipStatus.ACCEPTED)
+    ) {
+        friendshipDao.updateStatus(requesterId, receiverId, FriendshipStatus.ACCEPTED)
+        syncQueue.queueUpsert(SyncCollection.FRIENDSHIPS, receiverId, requesterId, receiverId)
+    }
 
     // Decline a request the receiver received.
     suspend fun declineRequest(
         requesterId: String,
         receiverId: String,
-    ) = friendshipDao.updateStatus(requesterId, receiverId, FriendshipStatus.DECLINED)
+    ) {
+        friendshipDao.updateStatus(requesterId, receiverId, FriendshipStatus.DECLINED)
+        syncQueue.queueUpsert(SyncCollection.FRIENDSHIPS, receiverId, requesterId, receiverId)
+    }
 
     // Cancel a request the requester sent.
     suspend fun cancelRequest(
         requesterId: String,
         receiverId: String,
-    ) = friendshipDao.deleteFriendship(requesterId, receiverId)
+    ) {
+        friendshipDao.deleteFriendship(requesterId, receiverId)
+        syncQueue.queueDelete(SyncCollection.FRIENDSHIPS, requesterId, requesterId, receiverId)
+    }
 
     // Remove a friend.
     suspend fun removeFriend(
@@ -70,6 +82,12 @@ class FriendshipRepository(
         // Only delete the friendship record if both users are friends.
         val friendship = friendshipDao.getFriendshipBetween(currentUserId, friendId) ?: return
         friendshipDao.deleteFriendship(friendship.requesterId, friendship.receiverId)
+        syncQueue.queueDelete(
+            SyncCollection.FRIENDSHIPS,
+            currentUserId,
+            friendship.requesterId,
+            friendship.receiverId,
+        )
     }
 
     // Watch requests the current user received that are still pending.

@@ -1,5 +1,6 @@
 package com.example.spotconnect.data.local
 
+import com.example.spotconnect.data.sync.SyncQueue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
@@ -24,6 +25,7 @@ enum class BlockResult {
 class BlockRepository(
     private val blockDao: BlockDao,
     private val friendshipDao: FriendshipDao,
+    private val syncQueue: SyncQueue,
 ) {
     // Block a user, and remove whatever friendship or request existed between the two.
     suspend fun blockUser(
@@ -47,7 +49,15 @@ class BlockRepository(
                 createdAt = now,
             ),
         )
+        syncQueue.queueUpsert(SyncCollection.BLOCKS, blockerId, blockerId, blockedId)
+
+        // A block ends the relationship, so the cloud copy of it has to end too.
+        val ending = friendshipDao.getFriendshipBetween(blockerId, blockedId)
         friendshipDao.deleteFriendshipBetween(blockerId, blockedId)
+        ending?.let {
+            syncQueue.queueDelete(SyncCollection.FRIENDSHIPS, blockerId, it.requesterId, it.receiverId)
+        }
+
         return BlockResult.BLOCKED
     }
 
@@ -55,7 +65,10 @@ class BlockRepository(
     suspend fun unblockUser(
         blockerId: String,
         blockedId: String,
-    ) = blockDao.deleteBlock(blockerId, blockedId)
+    ) {
+        blockDao.deleteBlock(blockerId, blockedId)
+        syncQueue.queueDelete(SyncCollection.BLOCKS, blockerId, blockerId, blockedId)
+    }
 
     // Check if either user blocked the other.
     suspend fun isBlockedBetween(

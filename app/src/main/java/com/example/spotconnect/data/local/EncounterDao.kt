@@ -3,13 +3,14 @@ package com.example.spotconnect.data.local
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface EncounterDao {
     // Save a new encounter.
     @Insert
-    suspend fun saveEncounter(encounter: Encounter): Long
+    suspend fun saveEncounter(encounter: Encounter)
 
     // Always observe all of one user's encounters.
     // Used by the History screen.
@@ -59,9 +60,37 @@ interface EncounterDao {
     // The other person keeps their own copy.
     @Query("DELETE FROM encounter WHERE encounterId = :encounterId AND ownerId = :ownerId")
     suspend fun deleteEncounter(
-        encounterId: Long,
+        encounterId: String,
         ownerId: String,
     )
+
+    // Every encounter cached for a user. Used by the sync to keep queued rows.
+    @Query("SELECT * FROM encounter WHERE ownerId = :ownerId")
+    suspend fun getEncountersFor(ownerId: String): List<Encounter>
+
+    // One cached encounter. Used when a queued change is sent to the cloud.
+    @Query("SELECT * FROM encounter WHERE encounterId = :encounterId AND ownerId = :ownerId")
+    suspend fun getEncounter(
+        encounterId: String,
+        ownerId: String,
+    ): Encounter?
+
+    // Every encounter with one person. Used when the user removes them from their history.
+    @Query("SELECT * FROM encounter WHERE ownerId = :ownerId AND otherUserId = :otherUserId")
+    suspend fun getEncountersWith(
+        ownerId: String,
+        otherUserId: String,
+    ): List<Encounter>
+
+    // Save a batch of encounters, replacing any copy already cached.
+    // Used by the sync that mirrors the cloud into this cache.
+    @Upsert
+    suspend fun saveEncounters(encounters: List<Encounter>)
+
+    // Drop a user's cached encounters before the cloud copies are written back.
+    // Used by the sync.
+    @Query("DELETE FROM encounter WHERE ownerId = :ownerId")
+    suspend fun deleteEncountersFor(ownerId: String)
 
     // Delete every encounter with a specific person from this user's history.
     // Used when the user blocks someone.

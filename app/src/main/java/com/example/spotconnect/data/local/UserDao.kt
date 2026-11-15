@@ -11,6 +11,16 @@ interface UserDao {
     @Upsert
     suspend fun saveUser(user: User)
 
+    // Save a batch of profiles, replacing any copy already cached.
+    // Used by the sync that mirrors the cloud into this cache.
+    @Upsert
+    suspend fun saveUsers(users: List<User>)
+
+    // Always observe the profiles of a set of users.
+    // Used by the History screen to show who each encounter was with.
+    @Query("SELECT * FROM user WHERE userId IN (:userIds)")
+    fun watchUsers(userIds: List<String>): Flow<List<User>>
+
     // Get one user's profile, or null if it isn't saved on this phone yet.
     @Query("SELECT * FROM user WHERE userId = :userId")
     suspend fun getUser(userId: String): User?

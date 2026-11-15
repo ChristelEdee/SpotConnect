@@ -133,6 +133,11 @@ fun SignUpScreen(
 
                                     ProfileResult.UsernameInvalid ->
                                         signUpError = "Use letters or numbers in your username."
+
+                                    // The account exists, but the username was never claimed. Logging in
+                                    // again finishes the profile.
+                                    ProfileResult.Unavailable ->
+                                        signUpError = "Couldn't check that username. Log in again to finish setting up."
                                 }
                             }
                         } else {

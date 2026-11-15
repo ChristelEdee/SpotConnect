@@ -1,6 +1,7 @@
 package com.example.spotconnect.data.local
 
 import android.util.Base64
+import com.example.spotconnect.data.sync.SyncQueue
 import java.security.SecureRandom
 
 /**
@@ -13,6 +14,7 @@ import java.security.SecureRandom
  */
 class BluetoothTokenRepository(
     private val tokenDao: BluetoothTokenDao,
+    private val syncQueue: SyncQueue,
     private val tokenGenerator: () -> String = { newToken() },
 ) {
     // The user a token belongs to, or null when the token is unknown or expired.
@@ -34,7 +36,12 @@ class BluetoothTokenRepository(
         now: Long = System.currentTimeMillis(),
         validFor: Long = TOKEN_LIFETIME_MILLIS,
     ): BluetoothToken {
+        // The tokens being replaced have to stop resolving in the cloud too, not only on this phone.
+        tokenDao.getTokensForUser(userId).forEach { previous ->
+            syncQueue.queueDelete(SyncCollection.TOKENS, userId, previous.token)
+        }
         tokenDao.deleteTokensForUser(userId)
+
         val token =
             BluetoothToken(
                 token = tokenGenerator(),
@@ -42,15 +49,26 @@ class BluetoothTokenRepository(
                 validDate = now + validFor,
             )
         tokenDao.saveToken(token)
+        syncQueue.queueUpsert(SyncCollection.TOKENS, userId, token.token)
         return token
     }
 
     // Delete the tokens that have expired.
     // Used when the app starts, so expired identifiers stop being advertised.
-    suspend fun deleteExpiredTokens(now: Long = System.currentTimeMillis()) = tokenDao.deleteExpiredTokens(now)
+    suspend fun deleteExpiredTokens(now: Long = System.currentTimeMillis()) {
+        tokenDao.getExpiredTokens(now).forEach { expired ->
+            syncQueue.queueDelete(SyncCollection.TOKENS, expired.userId, expired.token)
+        }
+        tokenDao.deleteExpiredTokens(now)
+    }
 
     // Delete every token a user registered, for example when they sign out.
-    suspend fun deleteTokensForUser(userId: String) = tokenDao.deleteTokensForUser(userId)
+    suspend fun deleteTokensForUser(userId: String) {
+        tokenDao.getTokensForUser(userId).forEach { token ->
+            syncQueue.queueDelete(SyncCollection.TOKENS, userId, token.token)
+        }
+        tokenDao.deleteTokensForUser(userId)
+    }
 
     companion object {
         // A day is long enough that a phone doesn't rotate constantly, and short enough that old
