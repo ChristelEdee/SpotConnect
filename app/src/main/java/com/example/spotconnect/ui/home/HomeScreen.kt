@@ -56,7 +56,7 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 16.dp),
     ) {
-        HomeGreeting()
+        HomeGreeting(displayName = summary.displayName)
         Spacer(modifier = Modifier.height(32.dp))
         StepsSection(
             stepCount = stepCount,
@@ -80,10 +80,18 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeGreeting(modifier: Modifier = Modifier) {
+private fun HomeGreeting(
+    displayName: String?,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier = modifier) {
         Text(
-            text = stringResource(R.string.home_welcome_back),
+            text =
+                if (displayName != null) {
+                    stringResource(R.string.home_welcome_back_name, displayName)
+                } else {
+                    stringResource(R.string.home_welcome_back)
+                },
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
