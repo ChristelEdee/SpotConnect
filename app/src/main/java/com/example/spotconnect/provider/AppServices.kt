@@ -3,6 +3,7 @@ package com.example.spotconnect.provider
 import com.example.spotconnect.data.local.BlockRepository
 import com.example.spotconnect.data.local.BluetoothTokenRepository
 import com.example.spotconnect.data.local.CacheMirror
+import com.example.spotconnect.data.local.DailyActivityRepository
 import com.example.spotconnect.data.local.EncounterRepository
 import com.example.spotconnect.data.local.FriendshipRepository
 import com.example.spotconnect.data.local.UserRepository
@@ -35,6 +36,9 @@ interface AppServices {
 
     /** The meetings in the user's History. */
     val encounters: EncounterRepository
+
+    /** The daily steps, active minutes, and people met. */
+    val dailyActivity: DailyActivityRepository
 
     /** Friend requests, accepted friends, and who may not be seen. */
     val friendships: FriendshipRepository

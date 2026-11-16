@@ -10,12 +10,19 @@ interface HomeDataSource {
         userId: String,
         since: Long,
     ): Flow<Int>
+
+    fun watchDailyActivityBetween(
+        userId: String,
+        startDate: String,
+        endDate: String,
+    ): Flow<List<DailyActivity>>
 }
 
 /** Uses the same Room-backed repositories as the other screens. */
 class RoomHomeDataSource(
     private val users: UserRepository,
     private val encounters: EncounterRepository,
+    private val dailyActivity: DailyActivityRepository,
 ) : HomeDataSource {
     override fun watchProfile(userId: String) = users.watchProfile(userId)
 
@@ -23,4 +30,10 @@ class RoomHomeDataSource(
         userId: String,
         since: Long,
     ) = encounters.watchEncounterCountSince(userId, since)
+
+    override fun watchDailyActivityBetween(
+        userId: String,
+        startDate: String,
+        endDate: String,
+    ) = dailyActivity.watchActivityBetween(userId, startDate, endDate)
 }
