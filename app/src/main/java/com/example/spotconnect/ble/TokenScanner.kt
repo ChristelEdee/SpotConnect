@@ -97,7 +97,12 @@ class BleTokenScanner(
         val current = callback ?: return
         callback = null
         isRunning = false
-        runCatching { adapter?.bluetoothLeScanner?.stopScan(current) }
+        try {
+            adapter?.bluetoothLeScanner?.stopScan(current)
+        } catch (e: SecurityException) {
+            // The permission was revoked after scanning started, so there is nothing to stop.
+            log("stopping a scan needs the Bluetooth scan permission")
+        }
     }
 
     /** The advertisement and the scan response are merged, so the token is found in either. */
