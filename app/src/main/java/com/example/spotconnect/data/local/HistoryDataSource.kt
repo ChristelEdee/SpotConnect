@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 
 /**
- * One encounter as the History screen needs to draw it, and nothing more.
+ * One encounter with the cached person details needed by its card and profile sheet.
  *
  * This is the data layer's view of a row: the raw [Encounter] plus the two things the screen cannot
  * work out on its own, the other person's name and whether they are a friend already. Keeping it
@@ -20,12 +20,16 @@ import kotlinx.coroutines.flow.flowOn
  * @property otherName the other person's display name, or null while their profile hasn't synced.
  * @property time when the two phones met, used for the day heading.
  * @property isFriend true when an accepted friendship already exists.
+ * @property otherUserId the person to open when the avatar or name is tapped.
+ * @property profile cached profile details, or null until they have synced.
  */
 data class EncounterSummary(
     val id: String,
     val otherName: String?,
     val time: Long,
     val isFriend: Boolean,
+    val otherUserId: String = "",
+    val profile: User? = null,
 )
 
 /**
@@ -65,6 +69,7 @@ class RoomHistoryDataSource(
                     app.friendships.watchFriends(userId),
                 ) { profiles, friendships ->
                     val names = profiles.associate { it.userId to it.displayName }
+                    val usersById = profiles.associateBy { it.userId }
                     val friends = friendIds(friendships, userId)
                     encounters.map { encounter ->
                         EncounterSummary(
@@ -72,6 +77,8 @@ class RoomHistoryDataSource(
                             otherName = names[encounter.otherUserId],
                             time = encounter.time,
                             isFriend = encounter.otherUserId in friends,
+                            otherUserId = encounter.otherUserId,
+                            profile = usersById[encounter.otherUserId],
                         )
                     }
                 }

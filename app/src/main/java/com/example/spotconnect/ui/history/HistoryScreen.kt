@@ -1,5 +1,7 @@
 package com.example.spotconnect.ui.history
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -8,6 +10,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.spotconnect.data.local.RoomHistoryDataSource
 import com.example.spotconnect.provider.LocalAppServices
+import com.example.spotconnect.ui.profile.ReadOnlyProfileView
 import com.example.spotconnect.ui.viewmodels.HistoryViewModel
 
 /**
@@ -22,6 +25,7 @@ import com.example.spotconnect.ui.viewmodels.HistoryViewModel
  * @param viewModel the list and the search text behind the screen.
  */
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun HistoryScreen(
     modifier: Modifier = Modifier,
     onAddClick: (HistoryEncounter) -> Unit = {},
@@ -34,7 +38,13 @@ fun HistoryScreen(
         onFilterChange = viewModel::setFilter,
         onRetry = viewModel::retry,
         onAddClick = onAddClick,
+        onProfileClick = viewModel::openProfile,
     )
+    viewModel.selectedProfile?.let { encounter ->
+        ModalBottomSheet(onDismissRequest = viewModel::closeProfile) {
+            ReadOnlyProfileView(profile = encounter.profile, fallbackName = encounter.displayName)
+        }
+    }
 }
 
 /**

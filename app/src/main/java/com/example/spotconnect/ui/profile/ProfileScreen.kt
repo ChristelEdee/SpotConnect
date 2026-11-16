@@ -212,7 +212,10 @@ fun ProfileContent(
 
 /** Loads an HTTPS image or its cached copy, falling back to an initial if unavailable. */
 @Composable
-fun ProfilePhoto(profile: ProfileDetails) {
+fun ProfilePhoto(
+    profile: ProfileDetails,
+    modifier: Modifier = Modifier.size(104.dp),
+) {
     val context = LocalContext.current
     val bitmap by produceState<ImageBitmap?>(null, profile.photoUrl) {
         value = null
@@ -225,7 +228,7 @@ fun ProfilePhoto(profile: ProfileDetails) {
             }
     }
     val photo = bitmap
-    val photoModifier = Modifier.size(104.dp).clip(CircleShape)
+    val photoModifier = modifier.clip(CircleShape)
     if (photo == null) {
         InitialAvatar(profile.displayName, photoModifier)
     } else {
