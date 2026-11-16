@@ -1,4 +1,4 @@
-package com.example.spotconnect.ui.history
+package com.example.spotconnect.ui.viewmodels
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.spotconnect.data.local.EncounterSummary
 import com.example.spotconnect.data.local.HistoryDataSource
 import com.example.spotconnect.data.session.SessionProvider
+import com.example.spotconnect.ui.history.HistoryEncounter
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat

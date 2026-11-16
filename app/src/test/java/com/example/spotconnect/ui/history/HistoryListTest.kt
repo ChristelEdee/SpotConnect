@@ -1,5 +1,8 @@
 package com.example.spotconnect.ui.history
 
+import com.example.spotconnect.ui.viewmodels.buildDays
+import com.example.spotconnect.ui.viewmodels.dayLabel
+import com.example.spotconnect.ui.viewmodels.filterEncounters
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -23,6 +23,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
 import com.example.spotconnect.ui.theme.SpotConnectTheme
+import com.example.spotconnect.ui.viewmodels.HistoryUiState
+import com.example.spotconnect.ui.viewmodels.buildDays
+import com.example.spotconnect.ui.viewmodels.groupByDay
 
 /**
  * The History screen, drawn from [state] alone.

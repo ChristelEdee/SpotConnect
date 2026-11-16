@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.spotconnect.SpotConnectApp
 import com.example.spotconnect.data.local.RoomHistoryDataSource
+import com.example.spotconnect.ui.viewmodels.HistoryViewModel
 
 /**
  * The History screen (issue #14), based on the History mock-up in the Milestone 2b design document.
