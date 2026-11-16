@@ -1,6 +1,11 @@
 package com.example.spotconnect.ui.profile
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,8 +34,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.spotconnect.ble.BlePermissions
 import com.example.spotconnect.data.local.RoomProfileDataSource
 import com.example.spotconnect.provider.LocalAppServices
 import com.example.spotconnect.ui.profile.edit.EditProfileScreen
@@ -58,6 +66,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.collections.chunked
 import kotlin.collections.forEach
+
+/** Shown on the profile when a Bluetooth permission stayed refused. */
+private const val DISCOVERY_PERMISSION_MESSAGE =
+    "Nearby discovery is off. SpotConnect needs Bluetooth permission to notice other people around you."
 
 /** Creates a ViewModel scoped to this navigation entry using the shared app repositories. */
 @Composable
@@ -82,6 +94,12 @@ fun ProfileScreen(
     profileViewModel: ProfileViewModel = profileViewModel(),
 ) {
     val state = profileViewModel.uiState
+    val context = LocalContext.current
+    var permissionsMissing by remember { mutableStateOf(BlePermissions.missing(context).isNotEmpty()) }
+    val settingsLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            permissionsMissing = BlePermissions.missing(context).isNotEmpty()
+        }
     if (state.draft != null) {
         BackHandler(onBack = profileViewModel::cancelEdit)
 
@@ -117,6 +135,15 @@ fun ProfileScreen(
             onBlockedUsers = { profileViewModel.showNotice("Blocked users list is coming soon.") },
             onLogout = onLogout,
             onDeleteAccount = { profileViewModel.showNotice("Account deletion is not connected in this layout preview.") },
+            permissionNotice = if (permissionsMissing) DISCOVERY_PERMISSION_MESSAGE else null,
+            onOpenSettings = {
+                settingsLauncher.launch(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", context.packageName, null),
+                    ),
+                )
+            },
         )
         SnackbarHost(snackbarHost, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
@@ -133,6 +160,8 @@ fun ProfileContent(
     onBlockedUsers: () -> Unit = {},
     onLogout: () -> Unit = {},
     onDeleteAccount: () -> Unit = {},
+    permissionNotice: String? = null,
+    onOpenSettings: () -> Unit = {},
 ) {
     Column(
         modifier =
@@ -165,6 +194,11 @@ fun ProfileContent(
         HorizontalDivider()
 
         VisibilitySwitch(state, onVisibilityChange)
+
+        permissionNotice?.let { message ->
+            HorizontalDivider()
+            PermissionNotice(message, onOpenSettings)
+        }
 
         HorizontalDivider()
 
@@ -249,6 +283,16 @@ fun VisibilitySwitch(
         }
         Switch(checked = state.isVisible, onCheckedChange = onVisibilityChange, enabled = !state.isUpdatingVisibility)
     }
+}
+
+/** Explains that discovery is off because a Bluetooth permission is still missing. */
+@Composable
+fun PermissionNotice(
+    message: String,
+    onOpenSettings: () -> Unit,
+) {
+    Text(message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+    TextButton(onClick = onOpenSettings) { Text("Open app settings") }
 }
 
 /** Displays friends in rows of three, or an empty message when there are none. */
