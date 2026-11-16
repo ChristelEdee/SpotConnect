@@ -104,7 +104,12 @@ class BleTokenAdvertiser(
         val current = callback ?: return
         callback = null
         isRunning = false
-        runCatching { adapter?.bluetoothLeAdvertiser?.stopAdvertising(current) }
+        try {
+            adapter?.bluetoothLeAdvertiser?.stopAdvertising(current)
+        } catch (e: SecurityException) {
+            // The permission was revoked after advertising started, so there is nothing to stop.
+            log("stopping advertising needs the Bluetooth advertise permission")
+        }
     }
 
     private fun payload(): AdvertiseData.Builder =
