@@ -10,4 +10,6 @@
     <string name="history_filter_friends">Friends</string>
     <string name="history_filter_not_friends">Not friends</string>
     <string name="history_retry">Retry</string>
+    <string name="history_profile_not_cached">This profile is not cached yet. Details will appear when they sync.</string>
+    <string name="history_profile_no_bio">No bio yet</string>
 </resources>

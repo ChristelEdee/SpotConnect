@@ -79,6 +79,22 @@ class HistoryViewModel(
         private set
     private val criteria = MutableStateFlow("" to HistoryFilter.ALL)
     private val retryRequests = MutableStateFlow(0)
+    private var profileRows by mutableStateOf<List<HistoryEncounter>>(emptyList())
+    private var selectedUserId by mutableStateOf<String?>(null)
+
+    /** The selected person's latest cached profile, even when search hides their row. */
+    val selectedProfile: HistoryEncounter?
+        get() = profileRows.firstOrNull { it.otherUserId == selectedUserId }
+
+    /** Selects an account id so the sheet follows the person's latest cached details. */
+    fun openProfile(encounter: HistoryEncounter) {
+        if (encounter.otherUserId.isNotBlank()) selectedUserId = encounter.otherUserId
+    }
+
+    /** Clears the selection when the sheet is dismissed. */
+    fun closeProfile() {
+        selectedUserId = null
+    }
 
     init {
         viewModelScope.launch {
@@ -86,6 +102,8 @@ class HistoryViewModel(
             combine(session.userIdFlow, retryRequests) { userId, _ -> userId }.collectLatest { userId ->
                 if (userId != previousUserId) criteria.value = "" to HistoryFilter.ALL
                 previousUserId = userId
+                selectedUserId = null
+                profileRows = emptyList()
                 uiState = HistoryUiState(query = criteria.value.first, filter = criteria.value.second, isLoading = userId != null)
                 if (userId == null) return@collectLatest
                 try {
@@ -94,9 +112,12 @@ class HistoryViewModel(
                             withContext(worker) {
                                 val encounters = rows.sortedByDescending { it.time }.map { it.toHistoryEncounter() }
                                 val days = buildDays(encounters, selected.first, selected.second)
-                                Triple(days, rows.size, selected)
+                                Triple(days, rows.size, selected) to encounters
                             }
-                        }.collect { (days, count, selected) ->
+                        }.collect { (result, encounters) ->
+                            val (days, count, selected) = result
+                            profileRows = encounters
+                            if (encounters.none { it.otherUserId == selectedUserId }) selectedUserId = null
                             if (selected == criteria.value) {
                                 uiState = uiState.copy(days = days, totalEncounters = count, isLoading = false, error = null)
                             }
@@ -175,6 +196,8 @@ private fun EncounterSummary.toHistoryEncounter() =
         displayName = otherName ?: UNKNOWN_NAME,
         dateLabel = dayLabel(time),
         isFriend = isFriend,
+        otherUserId = otherUserId,
+        profile = profile?.let { ProfileDetails(it.displayName, it.username, it.bio.orEmpty(), it.photoUrl) },
     )
 
 private const val UNKNOWN_NAME = "Someone"

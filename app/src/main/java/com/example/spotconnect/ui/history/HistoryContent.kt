@@ -48,6 +48,7 @@ fun HistoryContent(
     onFilterChange: (HistoryFilter) -> Unit = {},
     onRetry: () -> Unit = {},
     onAddClick: (HistoryEncounter) -> Unit = {},
+    onProfileClick: (HistoryEncounter) -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         HistorySearchBar(
@@ -111,6 +112,7 @@ fun HistoryContent(
                         EncounterCard(
                             encounter = encounter,
                             onAddClick = { onAddClick(encounter) },
+                            onProfileClick = { onProfileClick(encounter) },
                         )
                     }
                 }

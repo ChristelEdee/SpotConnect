@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -25,13 +26,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
-import com.example.spotconnect.ui.components.DefaultAvatar
+import com.example.spotconnect.ui.profile.ProfilePhoto
+import com.example.spotconnect.ui.viewmodels.ProfileDetails
 
 /**
  * One encounter in the list: a pill-shaped card with the person's avatar, "You met <name>!" and the
  * Add / Added action on the right.
  *
- * The avatar is the shared [DefaultAvatar], which the Social updates use too. [AddSpotButton] stays
+ * The avatar uses the cached profile's image URL. [AddSpotButton] stays
  * private because nothing else uses it yet; a second screen wanting it is the moment to move it to
  * `ui/components/` as well, rather than copying it.
  *
@@ -43,6 +45,7 @@ fun EncounterCard(
     encounter: HistoryEncounter,
     onAddClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onProfileClick: () -> Unit = {},
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -54,10 +57,21 @@ fun EncounterCard(
             modifier = Modifier.heightIn(min = 72.dp).height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DefaultAvatar(modifier = Modifier.padding(start = 12.dp))
+            ProfilePhoto(
+                profile = encounter.profile ?: ProfileDetails(displayName = encounter.displayName),
+                modifier =
+                    Modifier
+                        .padding(start = 12.dp)
+                        .size(48.dp)
+                        .clickable(enabled = encounter.otherUserId.isNotBlank(), onClickLabel = "View profile", onClick = onProfileClick),
+            )
             Text(
                 text = stringResource(R.string.history_you_met, encounter.displayName),
-                modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clickable(enabled = encounter.otherUserId.isNotBlank(), onClickLabel = "View profile", onClick = onProfileClick)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,

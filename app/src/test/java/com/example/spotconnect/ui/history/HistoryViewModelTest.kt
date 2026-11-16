@@ -3,6 +3,7 @@ package com.example.spotconnect.ui.history
 import androidx.lifecycle.ViewModelStore
 import com.example.spotconnect.data.local.EncounterSummary
 import com.example.spotconnect.data.local.HistoryDataSource
+import com.example.spotconnect.data.local.User
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.ui.viewmodels.HistoryFilter
 import com.example.spotconnect.ui.viewmodels.HistoryViewModel
@@ -17,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -175,6 +177,66 @@ class HistoryViewModelTest {
             assertEquals(false, vm.uiState.isLoading)
         }
 
+    @Test
+    fun profileSheetUsesRealDetailsAndSurvivesSearchChanges() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+            vm.openProfile(
+                vm.uiState.days
+                    .first()
+                    .encounters
+                    .first(),
+            )
+            assertEquals("john", vm.selectedProfile?.otherUserId)
+            assertEquals("Hello!", vm.selectedProfile?.profile?.bio)
+            assertEquals("https://example.com/john.png", vm.selectedProfile?.profile?.photoUrl)
+            vm.setQuery("Sam")
+            advanceUntilIdle()
+            assertEquals("john", vm.selectedProfile?.otherUserId)
+            vm.closeProfile()
+            assertNull(vm.selectedProfile)
+        }
+
+    @Test
+    fun selectedProfileUpdatesAndClosesWhenEncounterIsHidden() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+            vm.openProfile(
+                vm.uiState.days
+                    .first()
+                    .encounters
+                    .first(),
+            )
+            source.rows.value =
+                source.rows.value.map { row ->
+                    if (row.otherUserId == "john") row.copy(profile = row.profile!!.copy(bio = "Updated bio")) else row
+                }
+            advanceUntilIdle()
+            assertEquals("Updated bio", vm.selectedProfile?.profile?.bio)
+            source.rows.value = source.rows.value.filterNot { it.otherUserId == "john" }
+            advanceUntilIdle()
+            assertNull(vm.selectedProfile)
+        }
+
+    @Test
+    fun uncachedProfileHasFallbackAndSignOutClosesSheet() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+            vm.openProfile(
+                vm.uiState.days
+                    .first()
+                    .encounters[1],
+            )
+            assertEquals("Someone", vm.selectedProfile?.displayName)
+            assertNull(vm.selectedProfile?.profile)
+            session.ids.value = null
+            advanceUntilIdle()
+            assertNull(vm.selectedProfile)
+        }
+
     private class FakeSession : SessionProvider {
         val ids = MutableStateFlow<String?>("u1")
         override val currentUserId get() = ids.value
@@ -184,12 +246,19 @@ class HistoryViewModelTest {
     private class FakeSource : HistoryDataSource {
         var reads = 0
         var fails = false
-        private val rows =
+        val rows =
             MutableStateFlow(
                 listOf(
-                    EncounterSummary(id = "1", otherName = "John", time = NEWEST_DAY, isFriend = false),
-                    EncounterSummary(id = "2", otherName = null, time = NEWEST_DAY, isFriend = true),
-                    EncounterSummary(id = "3", otherName = "Sam", time = OLDER_DAY, isFriend = false),
+                    EncounterSummary(
+                        id = "1",
+                        otherName = "John",
+                        time = NEWEST_DAY,
+                        isFriend = false,
+                        otherUserId = "john",
+                        profile = User("john", "john", "John", bio = "Hello!", photoUrl = "https://example.com/john.png"),
+                    ),
+                    EncounterSummary(id = "2", otherName = null, time = NEWEST_DAY, isFriend = true, otherUserId = "test2"),
+                    EncounterSummary(id = "3", otherName = "Sam", time = OLDER_DAY, isFriend = false, otherUserId = "sam"),
                 ),
             )
 
