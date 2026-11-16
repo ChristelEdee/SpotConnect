@@ -11,6 +11,7 @@ import com.example.spotconnect.ble.ForegroundDiscoveryService
 import com.example.spotconnect.data.local.BlockRepository
 import com.example.spotconnect.data.local.BluetoothTokenRepository
 import com.example.spotconnect.data.local.CacheMirror
+import com.example.spotconnect.data.local.DailyActivityRepository
 import com.example.spotconnect.data.local.EncounterRepository
 import com.example.spotconnect.data.local.FriendshipRepository
 import com.example.spotconnect.data.local.PendingWriteDao
@@ -32,7 +33,6 @@ import com.google.firebase.Firebase
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.flow.map
-import com.example.spotconnect.data.local.DailyActivityRepository
 
 class SpotConnectApp :
     Application(),

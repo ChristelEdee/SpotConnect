@@ -1,10 +1,12 @@
 package com.example.spotconnect.ui.home
 
 import androidx.lifecycle.ViewModelStore
+import com.example.spotconnect.data.local.DailyActivity
 import com.example.spotconnect.data.local.HomeDataSource
 import com.example.spotconnect.data.local.User
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.ui.viewmodels.HomeViewModel
+import com.example.spotconnect.ui.viewmodels.lastSevenDays
 import com.example.spotconnect.ui.viewmodels.startOfRecentWindow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -35,6 +38,8 @@ class HomeViewModelTest {
     private val session = FakeSession()
     private val source = FakeHomeDataSource()
     private val defaults = HomeSummary(User.DEFAULT_DAILY_STEP_GOAL, 0)
+    private val days =
+        listOf("2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16")
 
     @Before
     fun setup() {
@@ -47,7 +52,16 @@ class HomeViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = HomeViewModel(source, session) { 1234L }.also { store.put("home", it) }
+    private fun viewModel() =
+        HomeViewModel(
+            source,
+            session,
+            recentWindowStart = { 1234L },
+            recentDays = { days },
+        ).also { store.put("home", it) }
+
+    // Only the goal and the encounter count, so the older tests don't depend on the name or the chart.
+    private fun HomeSummary.goalAndCount() = HomeSummary(stepGoal, spotsCrossedRecently)
 
     @Test
     fun signedOutUsesDefaultsWithoutQueryingAnAccount() =
@@ -69,11 +83,11 @@ class HomeViewModelTest {
             val vm = viewModel()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.summary.collect {} }
             runCurrent()
-            assertEquals(HomeSummary(12000, 4), vm.summary.value)
+            assertEquals(HomeSummary(12000, 4), vm.summary.value.goalAndCount())
             source.profile("a").value = user("a", 8000)
             source.count("a").value = 7
             runCurrent()
-            assertEquals(HomeSummary(8000, 7), vm.summary.value)
+            assertEquals(HomeSummary(8000, 7), vm.summary.value.goalAndCount())
             assertEquals(listOf("a" to 1234L), source.queries)
         }
 
@@ -84,10 +98,10 @@ class HomeViewModelTest {
             val vm = viewModel()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.summary.collect {} }
             runCurrent()
-            assertEquals(HomeSummary(User.DEFAULT_DAILY_STEP_GOAL, 3), vm.summary.value)
+            assertEquals(HomeSummary(User.DEFAULT_DAILY_STEP_GOAL, 3), vm.summary.value.goalAndCount())
             source.profile("a").value = user("a", 6000)
             runCurrent()
-            assertEquals(HomeSummary(6000, 3), vm.summary.value)
+            assertEquals(HomeSummary(6000, 3), vm.summary.value.goalAndCount())
         }
 
     @Test
@@ -98,22 +112,23 @@ class HomeViewModelTest {
             val vm = viewModel()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.summary.collect {} }
             runCurrent()
-            assertEquals(HomeSummary(15000, 9), vm.summary.value)
+            assertEquals(HomeSummary(15000, 9), vm.summary.value.goalAndCount())
             session.ids.value = "b"
             runCurrent()
-            assertEquals(defaults, vm.summary.value)
+            assertEquals(defaults, vm.summary.value.goalAndCount())
             source.profile("a").value = user("a", 9999)
             source.count("a").value = 100
             source.profile("b").value = user("b", 5000)
             source.count("b").value = 2
             runCurrent()
-            assertEquals(HomeSummary(5000, 2), vm.summary.value)
+            assertEquals(HomeSummary(5000, 2), vm.summary.value.goalAndCount())
             assertEquals(1, source.activeProfiles)
             session.ids.value = null
             runCurrent()
             assertEquals(defaults, vm.summary.value)
             assertEquals(0, source.activeProfiles)
             assertEquals(0, source.activeCounts)
+            assertEquals(0, source.activeActivities)
         }
 
     @Test
@@ -133,11 +148,48 @@ class HomeViewModelTest {
             runCurrent()
             assertEquals(0, source.activeProfiles)
             assertEquals(0, source.activeCounts)
+            assertEquals(0, source.activeActivities)
             assertEquals(defaults, vm.summary.value)
             source.profile("a").value = user("a", 7000)
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.summary.collect {} }
             runCurrent()
-            assertEquals(HomeSummary(7000, 0), vm.summary.value)
+            assertEquals(HomeSummary(7000, 0), vm.summary.value.goalAndCount())
+        }
+
+    @Test
+    fun showsTheProfileDisplayName() =
+        runTest(dispatcher) {
+            source.profile("a").value = user("a", 10000).copy(displayName = "Jane Doe")
+            val vm = viewModel()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.summary.collect {} }
+            runCurrent()
+            assertEquals("Jane Doe", vm.summary.value.displayName)
+        }
+
+    @Test
+    fun blankDisplayNameFallsBackToNoName() =
+        runTest(dispatcher) {
+            source.profile("a").value = user("a", 10000).copy(displayName = "   ")
+            val vm = viewModel()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.summary.collect {} }
+            runCurrent()
+            assertNull(vm.summary.value.displayName)
+        }
+
+    @Test
+    fun weeklyStepsFillMissingDaysWithZeroInDateOrder() =
+        runTest(dispatcher) {
+            source.activity("a").value =
+                listOf(
+                    DailyActivity(userId = "a", date = days[6], steps = 8000),
+                    DailyActivity(userId = "a", date = days[0], steps = 500),
+                    DailyActivity(userId = "a", date = days[3], steps = 4200),
+                )
+            val vm = viewModel()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.summary.collect {} }
+            runCurrent()
+            assertEquals(listOf(500, 0, 0, 4200, 0, 0, 8000), vm.summary.value.weeklySteps)
+            assertEquals(listOf(Triple("a", days.first(), days.last())), source.activityQueries)
         }
 
     @Test
@@ -173,6 +225,21 @@ class HomeViewModelTest {
         assertEquals(expected.timeInMillis, startOfRecentWindow(now))
     }
 
+    @Test
+    fun lastSevenDaysEndsTodayAndCrossesYearBoundary() {
+        val now =
+            Calendar.getInstance().apply {
+                clear()
+                set(2026, Calendar.JANUARY, 3, 23, 59)
+            }
+        val originalTime = now.timeInMillis
+        assertEquals(
+            listOf("2025-12-28", "2025-12-29", "2025-12-30", "2025-12-31", "2026-01-01", "2026-01-02", "2026-01-03"),
+            lastSevenDays(now),
+        )
+        assertEquals(originalTime, now.timeInMillis)
+    }
+
     private fun user(
         id: String,
         goal: Int,
@@ -187,13 +254,18 @@ class HomeViewModelTest {
     private class FakeHomeDataSource : HomeDataSource {
         private val profiles = mutableMapOf<String, MutableStateFlow<User?>>()
         private val counts = mutableMapOf<String, MutableStateFlow<Int>>()
+        private val activities = mutableMapOf<String, MutableStateFlow<List<DailyActivity>>>()
         val queries = mutableListOf<Pair<String, Long>>()
+        val activityQueries = mutableListOf<Triple<String, String, String>>()
         var activeProfiles = 0
         var activeCounts = 0
+        var activeActivities = 0
 
         fun profile(id: String) = profiles.getOrPut(id) { MutableStateFlow(null) }
 
         fun count(id: String) = counts.getOrPut(id) { MutableStateFlow(0) }
+
+        fun activity(id: String) = activities.getOrPut(id) { MutableStateFlow(emptyList()) }
 
         override fun watchProfile(userId: String): Flow<User?> =
             flow {
@@ -216,6 +288,21 @@ class HomeViewModelTest {
                     emitAll(count(userId))
                 } finally {
                     activeCounts--
+                }
+            }
+
+        override fun watchDailyActivityBetween(
+            userId: String,
+            startDate: String,
+            endDate: String,
+        ): Flow<List<DailyActivity>> =
+            flow {
+                activityQueries += Triple(userId, startDate, endDate)
+                activeActivities++
+                try {
+                    emitAll(activity(userId))
+                } finally {
+                    activeActivities--
                 }
             }
     }

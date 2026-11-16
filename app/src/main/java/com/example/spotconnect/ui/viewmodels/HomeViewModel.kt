@@ -40,9 +40,11 @@ class HomeViewModel(
                     val days = recentDays()
                     combine(
                         source.watchProfile(userId).onStart { emit(null) },
-                        source.watchEncounterCountSince(userId, recentWindowStart())
+                        source
+                            .watchEncounterCountSince(userId, recentWindowStart())
                             .onStart { emit(0) },
-                        source.watchDailyActivityBetween(userId, days.first(), days.last())
+                        source
+                            .watchDailyActivityBetween(userId, days.first(), days.last())
                             .onStart { emit(emptyList()) },
                     ) { profile, count, activity ->
                         val stepsByDate = activity.associate { it.date to it.steps }
@@ -54,7 +56,7 @@ class HomeViewModel(
                         )
                     }.onStart { emit(emptySummary) }
                 }
-                }.stateIn(
+            }.stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5000, replayExpirationMillis = 0),
                 initialValue = emptySummary,
