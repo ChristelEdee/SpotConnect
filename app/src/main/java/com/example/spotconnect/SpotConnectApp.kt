@@ -43,6 +43,7 @@ class SpotConnectApp :
                 SpotConnectDatabase.MIGRATION_1_2,
                 SpotConnectDatabase.MIGRATION_2_3,
                 SpotConnectDatabase.MIGRATION_3_4,
+                SpotConnectDatabase.MIGRATION_4_5,
             ).build()
     }
 
@@ -94,7 +95,7 @@ class SpotConnectApp :
         UserRepository(db.userDao(), syncQueue, remoteUsers, remoteUsernameClaims, db)
     }
 
-    override val encounters: EncounterRepository by lazy { EncounterRepository(db.encounterDao(), syncQueue) }
+    override val encounters: EncounterRepository by lazy { EncounterRepository(db.encounterDao(), syncQueue, db.blockDao()) }
 
     override val blocks: BlockRepository by lazy { BlockRepository(db.blockDao(), db.friendshipDao(), syncQueue) }
 
@@ -138,6 +139,8 @@ class SpotConnectApp :
             deleteTokens = { userId -> tokens.deleteTokensForUser(userId) },
             resolveToken = { token -> remoteTokens.userIdForToken(token) },
             saveEncounter = { encounter -> encounters.saveEncounter(encounter) },
+            // Sightings that could not be resolved yet are kept in Room, so going offline loses none.
+            pendingSightings = db.pendingSightingDao(),
             permissionsGranted = { BlePermissions.missing(this).isEmpty() },
             // The profile switch decides whether this phone is discoverable at all.
             watchVisible = { userId -> users.watchProfile(userId).map { profile -> profile?.visible ?: true } },

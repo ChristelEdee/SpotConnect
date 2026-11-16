@@ -2,6 +2,8 @@ package com.example.spotconnect.ble
 
 import com.example.spotconnect.data.local.BluetoothToken
 import com.example.spotconnect.data.local.Encounter
+import com.example.spotconnect.data.local.PendingSighting
+import com.example.spotconnect.data.local.PendingSightingDao
 import com.example.spotconnect.data.session.SessionProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +33,7 @@ class BleDiscoveryTest {
     private var issued = 0
     private val visibility = MutableStateFlow(true)
     private val hiddenUsers = mutableSetOf<String>()
+    private val pendingSightings = FakePendingSightings()
 
     private fun TestScope.discovery(): BleDiscovery =
         BleDiscovery(
@@ -53,6 +56,7 @@ class BleDiscoveryTest {
                 encounters += encounter
                 true
             },
+            pendingSightings = pendingSightings,
             permissionsGranted = { permissionsGranted },
             watchVisible = { visibility },
             discoverable = { userId -> userId !in hiddenUsers },
@@ -244,6 +248,93 @@ class BleDiscoveryTest {
             assertTrue(encounters.isEmpty())
         }
 
+    @Test
+    fun keepsAnUnresolvedSightingAcrossARestartAndRecordsItAtTheTimeItWasHeard() =
+        runTest {
+            session.ids.value = "a"
+            val first = discovery()
+            first.start()
+            runCurrent()
+
+            val other = ByteArray(SpotAdvertisements.TOKEN_BYTES) { 6 }
+            val token = SpotAdvertisements.encode(other)
+            val heardAt = testScheduler.currentTime
+            scanner.deliver(other)
+            runCurrent()
+            assertEquals(listOf(token), pendingSightings.rows.map { it.token })
+
+            // The app is closed while offline, and opened again once the token resolves.
+            first.stop()
+            runCurrent()
+            advanceTimeBy(HOUR)
+            knownTokens[token] = "e"
+            val second = discovery()
+            second.start()
+            advanceTimeBy(RETRY_DELAY_MILLIS + 1)
+            runCurrent()
+
+            assertEquals(listOf("a" to "e"), encounters.map { it.ownerId to it.otherUserId })
+            assertEquals(heardAt, encounters.single().time)
+            assertTrue(pendingSightings.rows.isEmpty())
+        }
+
+    @Test
+    fun dropsASightingThatIsTooOldToResolve() =
+        runTest {
+            session.ids.value = "a"
+            val discovery = discovery()
+            discovery.start()
+            runCurrent()
+
+            scanner.deliver(ByteArray(SpotAdvertisements.TOKEN_BYTES) { 7 })
+            runCurrent()
+            assertEquals(1, pendingSightings.rows.size)
+
+            advanceTimeBy(DAY + RETRY_DELAY_MILLIS)
+            runCurrent()
+
+            assertTrue(pendingSightings.rows.isEmpty())
+            assertTrue(encounters.isEmpty())
+        }
+
+    @Test
+    fun signingOutDeletesThatUsersPendingSightings() =
+        runTest {
+            session.ids.value = "a"
+            val discovery = discovery()
+            discovery.start()
+            runCurrent()
+
+            scanner.deliver(ByteArray(SpotAdvertisements.TOKEN_BYTES) { 8 })
+            runCurrent()
+            assertEquals(1, pendingSightings.rows.size)
+
+            session.ids.value = null
+            runCurrent()
+
+            assertTrue(pendingSightings.rows.isEmpty())
+        }
+
+    @Test
+    fun keepsOnlyTheNewestSightingsWhileOffline() =
+        runTest {
+            session.ids.value = "a"
+            val discovery = discovery()
+            discovery.start()
+            runCurrent()
+
+            repeat(MAX_PENDING + 1) { index ->
+                scanner.deliver(ByteArray(SpotAdvertisements.TOKEN_BYTES) { position -> if (position == 0) index.toByte() else 9 })
+                advanceTimeBy(1)
+                runCurrent()
+            }
+
+            assertEquals(MAX_PENDING, pendingSightings.rows.size)
+            // The very first one heard is the one that made room.
+            val oldest = SpotAdvertisements.encode(ByteArray(SpotAdvertisements.TOKEN_BYTES) { position -> if (position == 0) 0 else 9 })
+            assertFalse(pendingSightings.rows.any { it.token == oldest })
+        }
+
     private class FakeSession : SessionProvider {
         val ids = MutableStateFlow<String?>("a")
 
@@ -312,8 +403,45 @@ class BleDiscoveryTest {
         }
     }
 
+    /** The pending_sighting table, with the same rules as the Room queries. */
+    private class FakePendingSightings : PendingSightingDao {
+        val rows = mutableListOf<PendingSighting>()
+
+        override suspend fun save(sighting: PendingSighting) {
+            if (rows.none { it.ownerId == sighting.ownerId && it.token == sighting.token }) rows += sighting
+        }
+
+        override suspend fun allForOwner(ownerId: String) = rows.filter { it.ownerId == ownerId }.sortedBy { it.seenAt }
+
+        override suspend fun delete(
+            ownerId: String,
+            token: String,
+        ) {
+            rows.removeAll { it.ownerId == ownerId && it.token == token }
+        }
+
+        override suspend fun deleteOlderThan(cutoff: Long) {
+            rows.removeAll { it.seenAt < cutoff }
+        }
+
+        override suspend fun keepNewest(
+            ownerId: String,
+            keep: Int,
+        ) {
+            val dropped = rows.filter { it.ownerId == ownerId }.sortedByDescending { it.seenAt }.drop(keep)
+            rows.removeAll(dropped.toSet())
+        }
+
+        override suspend fun deleteForOwner(ownerId: String) {
+            rows.removeAll { it.ownerId == ownerId }
+        }
+    }
+
     private companion object {
         const val TOKEN_LIFETIME = 24L * 60L * 60L * 1000L
+        const val HOUR = 60L * 60L * 1000L
+        const val DAY = 24L * HOUR
+        const val MAX_PENDING = 64
         const val ROTATE_MARGIN_MILLIS = 60L * 60L * 1000L
         const val RETRY_DELAY_MILLIS = 60L * 1000L
     }
