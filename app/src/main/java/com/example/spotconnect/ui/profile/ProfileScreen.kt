@@ -168,7 +168,7 @@ fun ProfileContent(
             modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .background(Brush.verticalGradient(listOf(Color(0xE4DDEADA), Color(0xFFBDDCBD))))
+                .background(Brush.verticalGradient(listOf(Color(0xDDCDFCA0), Color(0xFFEFFDEF))))
                 .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
