@@ -12,4 +12,10 @@
     <string name="history_retry">Retry</string>
     <string name="history_profile_not_cached">This profile is not cached yet. Details will appear when they sync.</string>
     <string name="history_profile_no_bio">No bio yet</string>
+    <string name="profile_connection_connect">Connect</string>
+    <string name="profile_connection_loading">Checking connection…</string>
+    <string name="profile_connection_sending">Sending…</string>
+    <string name="profile_connection_connected">Connected</string>
+    <string name="profile_connection_sent">Request sent</string>
+    <string name="profile_connection_received">Request received</string>
 </resources>

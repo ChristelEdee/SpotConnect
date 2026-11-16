@@ -3,15 +3,21 @@ package com.example.spotconnect.ui.history
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.spotconnect.data.local.RoomConnectionDataSource
 import com.example.spotconnect.data.local.RoomHistoryDataSource
 import com.example.spotconnect.provider.LocalAppServices
+import com.example.spotconnect.ui.profile.ProfileConnectionAction
 import com.example.spotconnect.ui.profile.ReadOnlyProfileView
 import com.example.spotconnect.ui.viewmodels.HistoryViewModel
+import com.example.spotconnect.ui.viewmodels.ProfileConnectionState
+import com.example.spotconnect.ui.viewmodels.ProfileConnectionViewModel
 
 /**
  * The History screen (issue #14), based on the History mock-up in the Milestone 2b design document.
@@ -31,6 +37,10 @@ fun HistoryScreen(
     onAddClick: (HistoryEncounter) -> Unit = {},
     viewModel: HistoryViewModel = historyViewModel(),
 ) {
+    val connection = profileConnectionViewModel()
+    val selected = viewModel.selectedProfile
+    LaunchedEffect(selected?.otherUserId) { connection.showProfile(selected?.otherUserId) }
+    DisposableEffect(connection) { onDispose { connection.showProfile(null) } }
     HistoryContent(
         state = viewModel.uiState,
         modifier = modifier,
@@ -40,11 +50,29 @@ fun HistoryScreen(
         onAddClick = onAddClick,
         onProfileClick = viewModel::openProfile,
     )
-    viewModel.selectedProfile?.let { encounter ->
+    selected?.let { encounter ->
         ModalBottomSheet(onDismissRequest = viewModel::closeProfile) {
-            ReadOnlyProfileView(profile = encounter.profile, fallbackName = encounter.displayName)
+            ReadOnlyProfileView(profile = encounter.profile, fallbackName = encounter.displayName) {
+                val state = connection.uiState.takeIf { it.userId == encounter.otherUserId } ?: ProfileConnectionState()
+                ProfileConnectionAction(state, connection::connect)
+            }
         }
     }
+}
+
+/** Scopes the connection action to History while reusing the shared friendship repository. */
+@Composable
+private fun profileConnectionViewModel(): ProfileConnectionViewModel {
+    val services = LocalAppServices.current
+    val factory =
+        remember(services) {
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                    ProfileConnectionViewModel(RoomConnectionDataSource(services.friendships), services.session) as T
+            }
+        }
+    return viewModel(factory = factory)
 }
 
 /**
