@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discovery_channel_name">Nearby discovery</string>
+    <string name="discovery_channel_description">Shown while SpotConnect is looking for people nearby.</string>
+    <string name="discovery_notification_title">SpotConnect is looking for people nearby</string>
+    <string name="discovery_notification_text">Discovery stops when you log out.</string>
+</resources>

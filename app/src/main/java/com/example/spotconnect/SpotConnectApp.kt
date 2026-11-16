@@ -1,7 +1,13 @@
 package com.example.spotconnect
 
 import android.app.Application
+import android.util.Log
 import androidx.room.Room
+import com.example.spotconnect.ble.BleDiscovery
+import com.example.spotconnect.ble.BlePermissions
+import com.example.spotconnect.ble.BleTokenAdvertiser
+import com.example.spotconnect.ble.BleTokenScanner
+import com.example.spotconnect.ble.ForegroundDiscoveryService
 import com.example.spotconnect.data.local.BlockRepository
 import com.example.spotconnect.data.local.BluetoothTokenRepository
 import com.example.spotconnect.data.local.CacheMirror
@@ -25,6 +31,7 @@ import com.example.spotconnect.provider.AppServices
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.flow.map
 
 class SpotConnectApp :
     Application(),
@@ -110,5 +117,39 @@ class SpotConnectApp :
             tokens = remoteTokens,
             writeQueue = writeQueue,
         )
+    }
+
+    private val tokenAdvertiser: BleTokenAdvertiser by lazy {
+        BleTokenAdvertiser(this) { message -> Log.w(TAG, message) }
+    }
+
+    private val tokenScanner: BleTokenScanner by lazy {
+        BleTokenScanner(this, log = { message -> Log.w(TAG, message) })
+    }
+
+    // Keeps this phone discoverable, and looking for other phones, while somebody is signed in.
+    val discovery: BleDiscovery by lazy {
+        BleDiscovery(
+            session = session,
+            advertiser = tokenAdvertiser,
+            scanner = tokenScanner,
+            service = ForegroundDiscoveryService(this) { message -> Log.w(TAG, message) },
+            rotateToken = { userId -> tokens.rotateToken(userId) },
+            deleteTokens = { userId -> tokens.deleteTokensForUser(userId) },
+            resolveToken = { token -> remoteTokens.userIdForToken(token) },
+            saveEncounter = { encounter -> encounters.saveEncounter(encounter) },
+            permissionsGranted = { BlePermissions.missing(this).isEmpty() },
+            // The profile switch decides whether this phone is discoverable at all.
+            watchVisible = { userId -> users.watchProfile(userId).map { profile -> profile?.visible ?: true } },
+            // Someone who has hidden their profile is not recorded, even if their phone was heard.
+            discoverable = { userId ->
+                users.getProfile(userId)?.visible ?: remoteUsers.getUser(userId)?.visible ?: true
+            },
+            log = { message -> Log.i(TAG, message) },
+        )
+    }
+
+    private companion object {
+        const val TAG = "SpotConnectApp"
     }
 }
