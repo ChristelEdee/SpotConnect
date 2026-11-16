@@ -2,6 +2,8 @@ package com.example.spotconnect.ble
 
 import com.example.spotconnect.data.local.BluetoothToken
 import com.example.spotconnect.data.local.Encounter
+import com.example.spotconnect.data.local.PendingSighting
+import com.example.spotconnect.data.local.PendingSightingDao
 import com.example.spotconnect.data.session.SessionProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +31,9 @@ import kotlinx.coroutines.sync.withLock
  *
  * A sighting is only ever a token: the user behind it comes from [resolveToken], a user who has
  * hidden their profile is not recorded at all, and the encounter is stored through [saveEncounter],
- * which applies the per-pair cooldown.
+ * which applies the per-pair cooldown and skips blocked pairs. A token that cannot be resolved yet,
+ * offline for example, is kept in [pendingSightings] and retried, so it still becomes an encounter
+ * at the time it was heard, even after the app was closed in between.
  *
  * The class has no Android dependency so the whole lifecycle can be unit tested; the platform
  * pieces are behind [TokenAdvertiser], [TokenScanner] and [DiscoveryService].
@@ -43,6 +47,7 @@ class BleDiscovery(
     private val deleteTokens: suspend (userId: String) -> Unit,
     private val resolveToken: suspend (token: String) -> String?,
     private val saveEncounter: suspend (Encounter) -> Boolean,
+    private val pendingSightings: PendingSightingDao,
     private val permissionsGranted: () -> Boolean,
     private val watchVisible: (userId: String) -> Flow<Boolean> = { flowOf(true) },
     private val discoverable: suspend (userId: String) -> Boolean = { true },
@@ -61,7 +66,6 @@ class BleDiscovery(
 
     // Tokens already resolved, so a phone seen every few seconds costs one lookup, not one per packet.
     private val resolved = HashMap<String, Resolution>()
-    private val pending = ArrayDeque<PendingSighting>()
     private val inFlight = HashSet<String>()
 
     /** The token this phone is advertising right now, or null when discovery is stopped. */
@@ -127,6 +131,12 @@ class BleDiscovery(
             stopDiscovery()
             activeUserId = userId
 
+            // Somebody else, or nobody, is signed in now: what the previous user heard stays theirs,
+            // so it is deleted rather than resolved under another account.
+            if (previous != null && previous != userId) {
+                runCatching { pendingSightings.deleteForOwner(previous) }
+            }
+
             if (userId == null) {
                 // A phone that is logged out must stop broadcasting, so its tokens go too.
                 previous?.let { signedOutUser -> runCatching { deleteTokens(signedOutUser) } }
@@ -185,7 +195,6 @@ class BleDiscovery(
         currentToken = null
         advertisedToken = null
         synchronized(resolved) { resolved.clear() }
-        synchronized(pending) { pending.clear() }
         synchronized(inFlight) { inFlight.clear() }
     }
 
@@ -239,8 +248,8 @@ class BleDiscovery(
                 synchronized(resolved) {
                     resolved[token] = Resolution(userId = null, validUntil = now + UNKNOWN_TOKEN_MILLIS, isDiscoverable = false)
                 }
-                // Offline, or a token that has not reached the cloud yet: try again shortly.
-                requeue(PendingSighting(token, now))
+                // Offline, or a token that has not reached the cloud yet: keep it and try again.
+                keepForRetry(owner, token, now)
                 return
             }
 
@@ -256,25 +265,25 @@ class BleDiscovery(
         }
     }
 
-    /** Retries the sightings that could not be resolved, for as long as they are still recent. */
+    /**
+     * Retries the sightings that could not be resolved, for as long as their token can still resolve.
+     *
+     * The sightings live in Room, so this also picks up the ones heard before the app was closed. A
+     * sighting stays queued until its token resolves or it is too old; a lookup that fails again
+     * leaves it where it is.
+     */
     private suspend fun retryPending() {
         while (true) {
             delay(RETRY_MILLIS)
             val owner = activeUserId ?: continue
             val batch =
-                synchronized(pending) {
-                    val queued = pending.toList()
-                    pending.clear()
-                    queued
-                }
-            for (sighting in batch) {
-                if (clock() - sighting.seenAt > PENDING_LIFETIME_MILLIS) continue
+                runCatching {
+                    pendingSightings.deleteOlderThan(clock() - PENDING_LIFETIME_MILLIS)
+                    pendingSightings.allForOwner(owner)
+                }.getOrDefault(emptyList())
 
-                val other = runCatching { resolveToken(sighting.token) }.getOrNull()
-                if (other == null) {
-                    requeue(sighting)
-                    continue
-                }
+            for (sighting in batch) {
+                val other = runCatching { resolveToken(sighting.token) }.getOrNull() ?: continue
 
                 val isDiscoverable = runCatching { discoverable(other) }.getOrDefault(true)
                 synchronized(resolved) {
@@ -286,6 +295,7 @@ class BleDiscovery(
                         )
                 }
                 if (isDiscoverable) recordEncounter(owner, other, sighting.seenAt)
+                runCatching { pendingSightings.delete(owner, sighting.token) }
             }
         }
     }
@@ -302,12 +312,15 @@ class BleDiscovery(
         }.onFailure { error -> log("could not save an encounter: ${error.javaClass.simpleName}") }
     }
 
-    private fun requeue(sighting: PendingSighting) {
-        synchronized(pending) {
-            if (pending.any { queued -> queued.token == sighting.token }) return
-            if (pending.size >= MAX_PENDING) pending.removeFirst()
-            pending.addLast(sighting)
-        }
+    private suspend fun keepForRetry(
+        ownerId: String,
+        token: String,
+        seenAt: Long,
+    ) {
+        runCatching {
+            pendingSightings.save(PendingSighting(ownerId = ownerId, token = token, seenAt = seenAt))
+            pendingSightings.keepNewest(ownerId, MAX_PENDING)
+        }.onFailure { error -> log("could not keep a sighting to retry: ${error.javaClass.simpleName}") }
     }
 
     /** A token already looked up, and whether the user behind it may still be recorded. */
@@ -315,11 +328,6 @@ class BleDiscovery(
         val userId: String?,
         val validUntil: Long,
         val isDiscoverable: Boolean,
-    )
-
-    private data class PendingSighting(
-        val token: String,
-        val seenAt: Long,
     )
 
     private companion object {
@@ -331,8 +339,11 @@ class BleDiscovery(
 
         const val RETRY_MILLIS = 60 * 1000L
 
-        /** A sighting older than this is not worth an encounter any more. */
-        const val PENDING_LIFETIME_MILLIS = 10 * 60 * 1000L
+        /**
+         * A sighting older than this can't resolve any more: tokens are valid for a day and the
+         * other phone replaces its token by then, so it is dropped.
+         */
+        const val PENDING_LIFETIME_MILLIS = 24 * 60 * 60 * 1000L
         const val MAX_PENDING = 64
 
         const val KNOWN_TOKEN_MILLIS = 10 * 60 * 1000L

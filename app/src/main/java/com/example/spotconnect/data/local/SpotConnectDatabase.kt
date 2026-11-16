@@ -16,8 +16,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BluetoothToken::class,
         Block::class,
         PendingWrite::class,
+        PendingSighting::class,
     ],
-    version = 4,
+    version = 5,
     // Schema JSON export is off until a schema directory is configured in the Gradle build.
     exportSchema = false,
 )
@@ -35,6 +36,8 @@ abstract class SpotConnectDatabase : RoomDatabase() {
     abstract fun blockDao(): BlockDao
 
     abstract fun pendingWriteDao(): PendingWriteDao
+
+    abstract fun pendingSightingDao(): PendingSightingDao
 
     companion object {
         // Version 2 adds the tables for the rest of the data model: User, BluetoothToken and Block.
@@ -123,6 +126,21 @@ abstract class SpotConnectDatabase : RoomDatabase() {
                             "`operation` TEXT NOT NULL, " +
                             "`queuedAt` INTEGER NOT NULL, " +
                             "PRIMARY KEY(`collection`, `documentId`, `relatedId`))",
+                    )
+                }
+            }
+
+        // Version 5 adds the Bluetooth sightings waiting for their token to resolve, so one heard
+        // offline still becomes an encounter later. Only a new table, so nothing else is touched.
+        val MIGRATION_4_5 =
+            object : Migration(4, 5) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `pending_sighting` (" +
+                            "`ownerId` TEXT NOT NULL, " +
+                            "`token` TEXT NOT NULL, " +
+                            "`seenAt` INTEGER NOT NULL, " +
+                            "PRIMARY KEY(`ownerId`, `token`))",
                     )
                 }
             }

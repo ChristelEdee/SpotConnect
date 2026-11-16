@@ -8,17 +8,25 @@ import kotlin.time.Duration.Companion.minutes
 class EncounterRepository(
     private val encounterDao: EncounterDao,
     private val syncQueue: SyncQueue,
+    private val blockDao: BlockDao,
 ) {
     private val cooldownMilliseconds = 30.minutes.inWholeMilliseconds
 
-    // Save a new encounter.
+    // Save a new encounter. Returns false when it was not saved because of the cooldown or a block.
     suspend fun saveEncounter(encounter: Encounter): Boolean {
         // An encounter must have two different users.
         require(encounter.ownerId != encounter.otherUserId) { "A user can't meet themselves." }
 
         // The same pair can only create a new encounter after 30 minutes.
+        // Checked first: a nearby phone is heard many times a second, and this is what stops most of them.
         val cooldownStart = encounter.time - cooldownMilliseconds
         if (encounterDao.hasMetSince(encounter.ownerId, encounter.otherUserId, cooldownStart)) {
+            return false
+        }
+
+        // A block in either direction means the two can't detect each other, so nothing is recorded
+        // (or sent to the cloud), rather than recorded and only hidden from History.
+        if (blockDao.isBlockedBetween(encounter.ownerId, encounter.otherUserId)) {
             return false
         }
 

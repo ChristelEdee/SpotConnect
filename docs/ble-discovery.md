@@ -58,18 +58,24 @@ stays connectable even though nothing connects.
 | --- | --- |
 | Sign-in, permissions granted | `tokens.rotateToken(uid)`, advertise it, start scanning, start the service |
 | Sign-in, permissions missing | nothing starts; the profile screen explains it and the next grant retries |
-| Sign-out | advertiser, scanner and service stop; `tokens.deleteTokensForUser(uid)` |
+| Sign-out | advertiser, scanner and service stop; `tokens.deleteTokensForUser(uid)`, and that user's pending sightings are deleted |
 | Profile hidden | the same stop, without deleting the tokens, because the user is still signed in |
 | Profile visible again | discovery starts again with a fresh token |
 | Token close to expiry | rotated and re-advertised in place every 15 minutes check, one hour before `validDate` |
 | Sighting | skip own token, resolve via `tokens/{token}`, then `EncounterRepository.saveEncounter` |
-| Unresolved sighting | retried every 60 s for up to 10 minutes, then dropped |
+| Unresolved sighting | kept in Room (`pending_sighting`) and retried every 60 s while discovery runs, for up to a day; it is recorded at the time it was heard |
 | Service recreated after process death | re-checks the session, stops itself if signed out, otherwise restarts discovery |
 
 Resolution results are cached in memory (10 minutes for a known token, 2 minutes for an unknown
 one) and only one lookup per token runs at a time, because a nearby phone advertises several times
 a second. `EncounterRepository.saveEncounter` applies the 30-minute per-pair cooldown, so a phone
-that stays nearby all afternoon produces one encounter per half hour.
+that stays nearby all afternoon produces one encounter per half hour, and records nothing for a pair
+where either user blocked the other.
+
+Sightings that can't be resolved yet (offline, or a token that hasn't reached Firestore) are stored
+in the `pending_sighting` table, at most 64 per user. They survive the app being closed and are
+retried once discovery is running again. A day is the limit because tokens are valid for a day, so
+an older one can't resolve any more.
 
 ## Permissions
 
@@ -90,16 +96,14 @@ refuses for good, the profile screen points at the app's settings page.
 1. **Same account on two phones.** `BluetoothTokenRepository.rotateToken` replaces every token for
    a user, so two phones signed into one account invalidate each other's advertisement. Fixing it
    means per-device token identity, which is a schema change.
-2. **Offline sightings are lost** after the 10-minute retry window. Persisting them in Room belongs
-   with the offline write work.
-3. **Tokens are not proof of presence.** Anyone in radio range can read a token and replay it, so an
+2. **Tokens are not proof of presence.** Anyone in radio range can read a token and replay it, so an
    encounter means "this phone was nearby", not "this person was".
-4. **Battery cost is unmeasured** in the app. Scan mode is `LOW_POWER` with a controller-side UUID
+3. **Battery cost is unmeasured** in the app. Scan mode is `LOW_POWER` with a controller-side UUID
    filter, advertising is `BALANCED`; both are constructor parameters, and a 30-minute unplugged
    soak on two phones is the measurement to run.
-5. **No boot start.** Discovery resumes when the app is next opened, rather than at boot, which
+4. **No boot start.** Discovery resumes when the app is next opened, rather than at boot, which
    also avoids the Android 12+ restriction on starting foreground services from the background.
-6. **Visibility travels through the sync queue.** Hiding your profile updates Room immediately, so
+5. **Visibility travels through the sync queue.** Hiding your profile updates Room immediately, so
    your own phone stops advertising at once, but another phone reading `users/{uid}` may still see
    the old value until the queued write reaches Firestore (the write queue flushes every minute
    while the app is open).
