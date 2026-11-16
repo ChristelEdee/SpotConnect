@@ -4,6 +4,9 @@ import com.example.spotconnect.data.sync.SyncQueue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 class EncounterRepository(
     private val encounterDao: EncounterDao,
@@ -11,6 +14,8 @@ class EncounterRepository(
     private val blockDao: BlockDao,
 ) {
     private val cooldownMilliseconds = 30.minutes.inWholeMilliseconds
+    private val stored = MutableSharedFlow<Encounter>(extraBufferCapacity = 16)
+    val newEncounters: SharedFlow<Encounter> = stored.asSharedFlow()
 
     // Save a new encounter. Returns false when it was not saved because of the cooldown or a block.
     suspend fun saveEncounter(encounter: Encounter): Boolean {
@@ -32,6 +37,7 @@ class EncounterRepository(
 
         encounterDao.saveEncounter(encounter)
         syncQueue.queueUpsert(SyncCollection.ENCOUNTERS, encounter.ownerId, encounter.encounterId)
+        stored.tryEmit(encounter)
         return true
     }
 
