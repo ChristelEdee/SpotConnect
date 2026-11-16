@@ -15,13 +15,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
+import com.example.spotconnect.ui.components.DayHeader
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import com.example.spotconnect.ui.viewmodels.HistoryUiState
 import com.example.spotconnect.ui.viewmodels.buildDays
@@ -67,7 +65,7 @@ fun HistoryContent(
             ) {
                 state.days.forEach { day ->
                     item(key = day.dateLabel) {
-                        HistoryDateHeader(date = day.dateLabel)
+                        DayHeader(date = day.dateLabel)
                     }
                     items(items = day.encounters, key = { it.id }) { encounter ->
                         EncounterCard(
@@ -79,31 +77,6 @@ fun HistoryContent(
             }
         }
     }
-}
-
-/**
- * The centred day heading between groups.
- *
- * It stays in this file because the screen is its only user; a second screen wanting the same
- * heading is the moment to move it next to the search bar.
- */
-@Composable
-private fun HistoryDateHeader(
-    date: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = date,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp, bottom = 4.dp)
-                .semantics { heading() },
-        textAlign = TextAlign.Center,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 @Preview(showBackground = true)

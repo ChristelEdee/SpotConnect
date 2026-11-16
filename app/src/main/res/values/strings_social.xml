@@ -1,4 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="social_title">Social</string>
+    <string name="social_period_today">Today</string>
+    <string name="social_period_week">This week</string>
+    <string name="social_period_month">This month</string>
+    <string name="social_standings_today">Today\'s standings</string>
+    <string name="social_standings_week">This week\'s standings</string>
+    <string name="social_standings_month">This month\'s standings</string>
+    <string name="social_you">You</string>
+    <string name="social_leader_lead">%1$s is winning by %2$s steps!</string>
+    <string name="social_leader_lead_you">You\'re winning by %1$s steps!</string>
+    <string name="social_leader_tied">It\'s a tie at the top!</string>
+    <string name="social_standing_description">%1$d. %2$s, %3$s steps</string>
+    <string name="social_no_friends">No Spots to compete with yet. Add the people you meet from History.</string>
+    <string name="social_no_updates">No updates from your Spots yet.</string>
+    <string name="social_update_walked">%1$s walked %2$s steps!</string>
+    <string name="social_update_goal">%1$s reached their %2$s step goal!</string>
+    <plurals name="social_update_met">
+        <item quantity="one">%1$s met %2$d new Spot!</item>
+        <item quantity="other">%1$s met %2$d new Spots!</item>
+    </plurals>
+    <string name="social_cheer">Cheer for %1$s</string>
 </resources>
