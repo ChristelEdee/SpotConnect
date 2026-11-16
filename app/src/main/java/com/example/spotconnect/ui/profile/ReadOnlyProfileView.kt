@@ -1,5 +1,6 @@
 package com.example.spotconnect.ui.profile
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -29,7 +32,10 @@ fun ReadOnlyProfileView(
 ) {
     val displayed = profile ?: ProfileDetails(displayName = fallbackName)
     Column(
-        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier = modifier.fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .background(Brush.verticalGradient(listOf(Color(0xDDCDFCA0), Color(0xFFEFFDEF))))
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
