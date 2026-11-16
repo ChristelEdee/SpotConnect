@@ -9,8 +9,16 @@ import com.example.spotconnect.data.local.EncounterSummary
 import com.example.spotconnect.data.local.HistoryDataSource
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.ui.history.HistoryEncounter
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -26,6 +34,9 @@ data class HistoryDay(
     val encounters: List<HistoryEncounter>,
 )
 
+/** The relationship filter applied alongside the search query. */
+enum class HistoryFilter { ALL, FRIENDS, NOT_FRIENDS }
+
 /**
  * Everything the History screen shows.
  *
@@ -35,6 +46,10 @@ data class HistoryDay(
 data class HistoryUiState(
     val query: String = "",
     val days: List<HistoryDay> = emptyList(),
+    val filter: HistoryFilter = HistoryFilter.ALL,
+    val isLoading: Boolean = false,
+    val error: String? = null,
+    val totalEncounters: Int = 0,
 ) {
     /** True when there is nothing to draw, whether the user has no history or the search missed. */
     val isEmpty: Boolean
@@ -54,35 +69,62 @@ data class HistoryUiState(
  * @param source the encounters to show, already filtered by blocks.
  * @param session who is signed in; signed out means an empty screen rather than a stale list.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class HistoryViewModel(
     private val source: HistoryDataSource,
     private val session: SessionProvider,
+    private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
-    var uiState by mutableStateOf(HistoryUiState())
+    var uiState by mutableStateOf(HistoryUiState(isLoading = true))
         private set
-
-    /** The whole list for the signed-in user; the query only shapes what is shown. */
-    private var encounters: List<HistoryEncounter> = emptyList()
+    private val criteria = MutableStateFlow("" to HistoryFilter.ALL)
+    private val retryRequests = MutableStateFlow(0)
 
     init {
         viewModelScope.launch {
-            session.userIdFlow.collectLatest { userId ->
-                // A different account never inherits the previous one's rows, not even for a frame.
-                encounters = emptyList()
-                uiState = uiState.copy(days = emptyList())
+            var previousUserId: String? = null
+            combine(session.userIdFlow, retryRequests) { userId, _ -> userId }.collectLatest { userId ->
+                if (userId != previousUserId) criteria.value = "" to HistoryFilter.ALL
+                previousUserId = userId
+                uiState = HistoryUiState(query = criteria.value.first, filter = criteria.value.second, isLoading = userId != null)
                 if (userId == null) return@collectLatest
-
-                source.watchEncounters(userId).collect { summaries ->
-                    encounters = summaries.map { it.toHistoryEncounter() }
-                    uiState = uiState.copy(days = buildDays(encounters, uiState.query))
+                try {
+                    combine(source.watchEncounters(userId), criteria) { rows, selected -> rows to selected }
+                        .mapLatest { (rows, selected) ->
+                            withContext(worker) {
+                                val encounters = rows.sortedByDescending { it.time }.map { it.toHistoryEncounter() }
+                                val days = buildDays(encounters, selected.first, selected.second)
+                                Triple(days, rows.size, selected)
+                            }
+                        }.collect { (days, count, selected) ->
+                            if (selected == criteria.value) {
+                                uiState = uiState.copy(days = days, totalEncounters = count, isLoading = false, error = null)
+                            }
+                        }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    uiState = uiState.copy(isLoading = false, error = "History could not be loaded. Please try again.")
                 }
             }
         }
     }
 
-    /** Applies [value] as the search text, re-filtering the list that is already cached. */
+    /** Updates the query immediately; filtering and grouping run on the worker dispatcher. */
     fun setQuery(value: String) {
-        uiState = uiState.copy(query = value, days = buildDays(encounters, value))
+        uiState = uiState.copy(query = value)
+        criteria.value = value to uiState.filter
+    }
+
+    /** Filters accepted friends independently of the search query. */
+    fun setFilter(value: HistoryFilter) {
+        uiState = uiState.copy(filter = value)
+        criteria.value = uiState.query to value
+    }
+
+    /** Restarts the Room observation after a read failure. */
+    fun retry() {
+        retryRequests.value += 1
     }
 }
 
@@ -90,7 +132,17 @@ class HistoryViewModel(
 internal fun buildDays(
     encounters: List<HistoryEncounter>,
     query: String,
-): List<HistoryDay> = groupByDay(filterEncounters(encounters, query))
+    filter: HistoryFilter = HistoryFilter.ALL,
+): List<HistoryDay> =
+    groupByDay(
+        filterEncounters(encounters, query).filter {
+            when (filter) {
+                HistoryFilter.ALL -> true
+                HistoryFilter.FRIENDS -> it.isFriend
+                HistoryFilter.NOT_FRIENDS -> !it.isFriend
+            }
+        },
+    )
 
 /**
  * The encounters whose person matches [query], in the order they arrived.

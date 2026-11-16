@@ -5,4 +5,9 @@
     <string name="history_add">Add?</string>
     <string name="history_added">Added</string>
     <string name="history_empty">No encounters to show</string>
+    <string name="history_no_matches">No encounters match your search or filter</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_filter_friends">Friends</string>
+    <string name="history_filter_not_friends">Not friends</string>
+    <string name="history_retry">Retry</string>
 </resources>

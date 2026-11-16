@@ -4,14 +4,18 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -21,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
 import com.example.spotconnect.ui.components.DayHeader
 import com.example.spotconnect.ui.theme.SpotConnectTheme
+import com.example.spotconnect.ui.viewmodels.HistoryFilter
 import com.example.spotconnect.ui.viewmodels.HistoryUiState
 import com.example.spotconnect.ui.viewmodels.buildDays
 import com.example.spotconnect.ui.viewmodels.groupByDay
@@ -40,6 +45,8 @@ fun HistoryContent(
     state: HistoryUiState,
     modifier: Modifier = Modifier,
     onQueryChange: (String) -> Unit = {},
+    onFilterChange: (HistoryFilter) -> Unit = {},
+    onRetry: () -> Unit = {},
     onAddClick: (HistoryEncounter) -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp)) {
@@ -49,9 +56,42 @@ fun HistoryContent(
             modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
         )
 
-        if (state.isEmpty) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HistoryFilter.entries.forEach { filter ->
+                FilterChip(
+                    selected = state.filter == filter,
+                    onClick = { onFilterChange(filter) },
+                    label = {
+                        Text(
+                            stringResource(
+                                when (filter) {
+                                    HistoryFilter.ALL -> R.string.history_filter_all
+                                    HistoryFilter.FRIENDS -> R.string.history_filter_friends
+                                    HistoryFilter.NOT_FRIENDS -> R.string.history_filter_not_friends
+                                },
+                            ),
+                        )
+                    },
+                )
+            }
+        }
+        if (state.isLoading) {
+            CircularProgressIndicator(modifier = Modifier.padding(24.dp))
+        }
+        state.error?.let {
+            Text(it, color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.history_retry)) }
+        }
+        if (state.isEmpty && !state.isLoading && state.error == null) {
             Text(
-                text = stringResource(R.string.history_empty),
+                text =
+                    stringResource(
+                        if (state.query.isNotBlank() || state.filter != HistoryFilter.ALL) {
+                            R.string.history_no_matches
+                        } else {
+                            R.string.history_empty
+                        },
+                    ),
                 modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyLarge,
@@ -98,6 +138,24 @@ private fun HistoryContentEmptyPreview() {
             HistoryContent(state = HistoryUiState())
         }
     }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HistoryContentLoadingPreview() {
+    SpotConnectTheme { Surface { HistoryContent(HistoryUiState(isLoading = true)) } }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HistoryContentErrorPreview() {
+    SpotConnectTheme { Surface { HistoryContent(HistoryUiState(error = "History could not be loaded. Please try again.")) } }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HistoryContentNoMatchesPreview() {
+    SpotConnectTheme { Surface { HistoryContent(HistoryUiState(query = "No matching name")) } }
 }
 
 @Preview(showBackground = true)

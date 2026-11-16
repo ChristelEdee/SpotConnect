@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModelStore
 import com.example.spotconnect.data.local.EncounterSummary
 import com.example.spotconnect.data.local.HistoryDataSource
 import com.example.spotconnect.data.session.SessionProvider
+import com.example.spotconnect.ui.viewmodels.HistoryFilter
 import com.example.spotconnect.ui.viewmodels.HistoryViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,7 +45,7 @@ class HistoryViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = HistoryViewModel(source, session).also { store.put("history", it) }
+    private fun viewModel() = HistoryViewModel(source, session, dispatcher).also { store.put("history", it) }
 
     @Test
     fun signedOutMeansAnEmptyListAndNoReads() =
@@ -88,6 +89,7 @@ class HistoryViewModelTest {
             advanceUntilIdle()
 
             viewModel.setQuery("john")
+            advanceUntilIdle()
 
             val shown =
                 viewModel.uiState.days
@@ -106,10 +108,71 @@ class HistoryViewModelTest {
             val viewModel = viewModel()
             advanceUntilIdle()
             viewModel.setQuery("john")
+            advanceUntilIdle()
 
             viewModel.setQuery("")
+            advanceUntilIdle()
 
             assertEquals(2, viewModel.uiState.days.size)
+        }
+
+    @Test
+    fun friendFilterCombinesWithSearch() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            assertTrue(vm.uiState.isLoading)
+            advanceUntilIdle()
+            vm.setFilter(HistoryFilter.FRIENDS)
+            advanceUntilIdle()
+            assertEquals(
+                listOf("Someone"),
+                vm.uiState.days
+                    .flatMap { it.encounters }
+                    .map { it.displayName },
+            )
+            vm.setQuery("John")
+            advanceUntilIdle()
+            assertTrue(vm.uiState.isEmpty)
+            vm.setFilter(HistoryFilter.NOT_FRIENDS)
+            advanceUntilIdle()
+            assertEquals(
+                "John",
+                vm.uiState.days
+                    .single()
+                    .encounters
+                    .single()
+                    .displayName,
+            )
+        }
+
+    @Test
+    fun failedReadCanBeRetried() =
+        runTest(dispatcher) {
+            source.fails = true
+            val vm = viewModel()
+            advanceUntilIdle()
+            assertEquals(false, vm.uiState.isLoading)
+            assertTrue(vm.uiState.error != null)
+            source.fails = false
+            vm.retry()
+            advanceUntilIdle()
+            assertEquals(null, vm.uiState.error)
+            assertEquals(3, vm.uiState.totalEncounters)
+        }
+
+    @Test
+    fun signOutClearsListQueryAndFilter() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+            vm.setQuery("John")
+            vm.setFilter(HistoryFilter.FRIENDS)
+            session.ids.value = null
+            advanceUntilIdle()
+            assertTrue(vm.uiState.isEmpty)
+            assertEquals("", vm.uiState.query)
+            assertEquals(HistoryFilter.ALL, vm.uiState.filter)
+            assertEquals(false, vm.uiState.isLoading)
         }
 
     private class FakeSession : SessionProvider {
@@ -120,6 +183,7 @@ class HistoryViewModelTest {
 
     private class FakeSource : HistoryDataSource {
         var reads = 0
+        var fails = false
         private val rows =
             MutableStateFlow(
                 listOf(
@@ -131,6 +195,7 @@ class HistoryViewModelTest {
 
         override fun watchEncounters(userId: String): Flow<List<EncounterSummary>> {
             reads++
+            check(!fails)
             return rows
         }
 
