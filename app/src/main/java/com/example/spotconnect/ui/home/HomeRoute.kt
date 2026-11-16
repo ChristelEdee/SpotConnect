@@ -22,7 +22,7 @@ fun HomeRoute(modifier: Modifier = Modifier) {
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    HomeViewModel(RoomHomeDataSource(services.users, services.encounters), services.session) as T
+                    HomeViewModel(RoomHomeDataSource(services.users, services.encounters, services.dailyActivity), services.session) as T
             }
         }
     val homeViewModel: HomeViewModel = viewModel(factory = factory)

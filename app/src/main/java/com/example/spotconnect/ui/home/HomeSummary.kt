@@ -11,6 +11,7 @@ data class HomeSummary(
     val stepGoal: Int,
     val spotsCrossedRecently: Int,
     val displayName: String? = null,
+    val weeklySteps: List<Int> = emptyList(),
 )
 
 /** Sample summary matching the Home mock-up, used only by previews. */
@@ -19,4 +20,5 @@ val dummyHomeSummary =
         stepGoal = 10000,
         spotsCrossedRecently = 5,
         displayName = "Jane Doe",
+        weeklySteps = listOf(6200, 8400, 4300, 10200, 7600, 9100, 8150),
     )

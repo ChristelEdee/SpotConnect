@@ -34,12 +34,16 @@ import com.example.spotconnect.R
 import com.example.spotconnect.ui.steps.StepCountStatus
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import java.text.NumberFormat
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.remember
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 // Home screen (issue #9), based on the Home mock-up in the Milestone 2b design document.
-// HomeRoute supplies the step count and database summary. The step chart and map are
-// grey placeholders for now; sample data is used only by previews.
-// The top bar (profile, notifications, settings) and the bottom navigation bar are part
-// of the shared layout, so they are not drawn here.
+// HomeRoute supplies the step count and database summary. The map is deferred (see the
+// design document); sample data is used only by previews.
 
 /** Draws Home from supplied state and actions, without creating a ViewModel or sensor. */
 @Composable
@@ -64,8 +68,8 @@ fun HomeScreen(
             onActionClick = onStepCountActionClick,
         )
         Spacer(modifier = Modifier.height(16.dp))
-        PlaceholderBox(
-            label = stringResource(R.string.home_step_chart_placeholder),
+        StepChart(
+            steps = weeklyStepsWithToday(summary.weeklySteps, stepCount),
             modifier = Modifier.fillMaxWidth().height(180.dp),
         )
         Spacer(modifier = Modifier.height(32.dp))
@@ -223,6 +227,84 @@ private fun formatStepGoal(
         numberFormat.format(stepGoal)
     }
 
+// Today's bar uses the live step counter, since today's row may not be saved yet.
+private fun weeklyStepsWithToday(
+    weeklySteps: List<Int>,
+    stepCount: StepCountStatus,
+): List<Int> =
+    if (stepCount is StepCountStatus.Counting && weeklySteps.isNotEmpty()) {
+        weeklySteps.dropLast(1) + stepCount.steps
+    } else {
+        weeklySteps
+    }
+
+// Bar chart of the last days' steps, oldest on the left and today on the right.
+@Composable
+private fun StepChart(
+    steps: List<Int>,
+    modifier: Modifier = Modifier,
+) {
+    if (steps.isEmpty() || steps.all { it == 0 }) {
+        Box(
+            modifier =
+                modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.home_step_chart_empty),
+                modifier = Modifier.padding(16.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+
+    val maxSteps = steps.max()
+    val dayLabels =
+        remember(steps.size) {
+            val format = SimpleDateFormat("EEE", Locale.getDefault())
+            val day = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -(steps.size - 1)) }
+            List(steps.size) { format.format(day.time).also { day.add(Calendar.DAY_OF_YEAR, 1) } }
+        }
+
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        steps.forEachIndexed { index, daySteps ->
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(daySteps.toFloat() / maxSteps)
+                                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                .background(MaterialTheme.colorScheme.primary),
+                    )
+                }
+                Text(
+                    text = dayLabels[index],
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun SpotsCrossedText(
     count: Int,
@@ -250,7 +332,7 @@ private fun SpotsCrossedText(
     )
 }
 
-// Grey stand-in for content that isn't built yet (the step chart and the map).
+// Grey stand-in for content that isn't built yet (the map).
 @Composable
 private fun PlaceholderBox(
     label: String,

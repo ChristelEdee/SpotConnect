@@ -32,6 +32,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.flow.map
+import com.example.spotconnect.data.local.DailyActivityRepository
 
 class SpotConnectApp :
     Application(),
@@ -96,6 +97,8 @@ class SpotConnectApp :
     }
 
     override val encounters: EncounterRepository by lazy { EncounterRepository(db.encounterDao(), syncQueue, db.blockDao()) }
+
+    override val dailyActivity: DailyActivityRepository by lazy { DailyActivityRepository(db.dailyActivityDao()) }
 
     override val blocks: BlockRepository by lazy { BlockRepository(db.blockDao(), db.friendshipDao(), syncQueue) }
 
