@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModelStore
 import com.example.spotconnect.data.local.EncounterSummary
 import com.example.spotconnect.data.local.HistoryDataSource
 import com.example.spotconnect.data.session.SessionProvider
+import com.example.spotconnect.ui.viewmodels.HistoryViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

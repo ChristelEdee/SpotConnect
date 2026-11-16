@@ -12,7 +12,7 @@ parts that do not care. The routing and shared layout around it are described in
 | Content | `ui/history/HistoryContent.kt` | no | the layout changes |
 | Row | `ui/history/EncounterCard.kt` | no | a card's look or its Add action changes |
 | Search | `ui/history/HistorySearchBar.kt` | no | the search field changes |
-| State and work | `ui/history/HistoryScreenViewModel.kt` | yes | the data, the filtering or the headings change |
+| State and work | `ui/viewmodels/HistoryScreenViewModel.kt` | yes | the data, the filtering or the headings change |
 | Data access | `data/local/HistoryDataSource.kt` | no | the queries behind the list change |
 | Row model | `ui/history/HistoryEncounter.kt` | — | a row shows something new |
 
@@ -24,9 +24,10 @@ MainActivity's graph
         └── EncounterCard(…)            stateless; DefaultAvatar and AddSpotButton are private to it
 ```
 
-The ViewModel lives beside the screen rather than in a shared `ui/viewmodels` package: the screen,
-its content and the state between them are one task, and keeping them together is what makes the
-folder readable on its own.
+The ViewModel lives in `ui/viewmodels`, next to the auth and profile ViewModels, so every screen's
+state is found in the same place; the screen, its content, its card and its search field stay
+together in `ui/history`. The list rules (`filterEncounters`, `groupByDay`, `dayLabel`) travel with
+the state they compute, and are visible to the screen because both live in this module.
 
 ## Where the list comes from
 
@@ -44,7 +45,7 @@ RoomHistoryDataSource.watchEncounters(userId)     data/local/HistoryDataSource.k
 Flow<List<EncounterSummary>>                      data-layer model
         │
         ▼
-HistoryViewModel                                  ui/history/HistoryScreenViewModel.kt
+HistoryViewModel                                  ui/viewmodels/HistoryScreenViewModel.kt
         │  EncounterSummary → HistoryEncounter (adds the day label),
         │  filters by the query, groups by day
         ▼
