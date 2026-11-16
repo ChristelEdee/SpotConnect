@@ -21,6 +21,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
 import com.example.spotconnect.ui.theme.SpotConnectTheme
+import com.example.spotconnect.ui.viewmodels.ProfileConnectionState
 import com.example.spotconnect.ui.viewmodels.ProfileDetails
 
 /** Shows another user's cached details without editing or account controls. */
@@ -43,7 +44,9 @@ fun ReadOnlyProfileView(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ProfilePhoto(displayed)
+
         Text(displayed.displayName, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+
         if (profile == null) {
             Text(stringResource(R.string.history_profile_not_cached), textAlign = TextAlign.Center)
         } else {
@@ -61,12 +64,22 @@ fun ReadOnlyProfileView(
 @Composable
 private fun ReadOnlyProfilePreview() {
     SpotConnectTheme {
-        Surface { ReadOnlyProfileView(ProfileDetails("Alex Morgan", "alexmorgan", "Enjoying the outdoors."), "Alex Morgan") }
+        Surface {
+            ReadOnlyProfileView(ProfileDetails("Alex Morgan", "alexmorgan", "Enjoying the outdoors."), "Alex Morgan") {
+                ProfileConnectionAction(ProfileConnectionState(userId = "alex", isLoading = false), onConnect = {})
+            }
+        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun UncachedReadOnlyProfilePreview() {
-    SpotConnectTheme { Surface { ReadOnlyProfileView(null, "Someone") } }
+    SpotConnectTheme {
+        Surface {
+            ReadOnlyProfileView(null, "Someone") {
+                ProfileConnectionAction(ProfileConnectionState(userId = "someone", isLoading = false), onConnect = {})
+            }
+        }
+    }
 }
