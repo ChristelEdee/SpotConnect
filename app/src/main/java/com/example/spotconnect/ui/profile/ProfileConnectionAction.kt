@@ -2,6 +2,7 @@ package com.example.spotconnect.ui.profile
 
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -31,6 +32,10 @@ fun ProfileConnectionAction(
                 },
             ),
         )
+    }
+    // Placeholder until blocking is implemented; disabled so it cannot imply a successful block.
+    OutlinedButton(onClick = {}, enabled = false) {
+        Text(stringResource(R.string.profile_block_user))
     }
     state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }
