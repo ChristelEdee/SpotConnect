@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="home_welcome_back">Welcome back!</string>
+    <string name="home_welcome_back_name">Welcome back, %1$s!</string>
     <string name="home_ready_to_meet">Ready to meet some people?</string>
     <string name="home_steps_title">Steps</string>
     <plurals name="home_steps_unit">

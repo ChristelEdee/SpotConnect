@@ -41,6 +41,7 @@ class HomeViewModel(
                         HomeSummary(
                             stepGoal = profile?.dailyStepGoal ?: User.DEFAULT_DAILY_STEP_GOAL,
                             spotsCrossedRecently = count,
+                            displayName = profile?.displayName?.takeIf { it.isNotBlank() },
                         )
                     }.onStart { emit(emptySummary) }
                 }
