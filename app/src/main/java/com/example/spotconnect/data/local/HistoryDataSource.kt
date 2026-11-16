@@ -1,10 +1,12 @@
 package com.example.spotconnect.data.local
 
 import com.example.spotconnect.provider.AppServices
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 
 /**
  * One encounter as the History screen needs to draw it, and nothing more.
@@ -73,7 +75,7 @@ class RoomHistoryDataSource(
                         )
                     }
                 }
-            }
+            }.flowOn(Dispatchers.Default)
 }
 
 /** The people [userId] is friends with, whichever side of the row has their id. */

@@ -31,6 +31,8 @@ fun HistoryScreen(
         state = viewModel.uiState,
         modifier = modifier,
         onQueryChange = viewModel::setQuery,
+        onFilterChange = viewModel::setFilter,
+        onRetry = viewModel::retry,
         onAddClick = onAddClick,
     )
 }
