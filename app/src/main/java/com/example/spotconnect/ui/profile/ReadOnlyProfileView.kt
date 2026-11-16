@@ -29,13 +29,16 @@ fun ReadOnlyProfileView(
     profile: ProfileDetails?,
     fallbackName: String,
     modifier: Modifier = Modifier,
+    actions: @Composable () -> Unit = {},
 ) {
     val displayed = profile ?: ProfileDetails(displayName = fallbackName)
     Column(
-        modifier = modifier.fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .background(Brush.verticalGradient(listOf(Color(0xDDCDFCA0), Color(0xFFEFFDEF))))
-            .padding(24.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .background(Brush.verticalGradient(listOf(Color(0xDDCDFCA0), Color(0xFFEFFDEF))))
+                .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -50,6 +53,7 @@ fun ReadOnlyProfileView(
                 textAlign = TextAlign.Center,
             )
         }
+        actions()
     }
 }
 
