@@ -21,7 +21,7 @@ MainActivity's graph
 └── HistoryScreen()                     stateful: builds the ViewModel, forwards taps
     └── HistoryContent(state, …)        stateless: search bar, empty state, grouped LazyColumn
         ├── HistorySearchBar(…)         reusable, stateless
-        └── EncounterCard(…)            stateless; DefaultAvatar and AddSpotButton are private to it
+        └── EncounterCard(…)            stateless; uses the shared DefaultAvatar, AddSpotButton is private to it
 ```
 
 The ViewModel lives in `ui/viewmodels`, next to the auth and profile ViewModels, so every screen's

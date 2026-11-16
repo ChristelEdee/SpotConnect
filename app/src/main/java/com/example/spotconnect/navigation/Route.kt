@@ -51,10 +51,7 @@ data object SignUpRoute : Route
 @Serializable
 data object HomeRoute : Route
 
-/**
- * The Social tab. A placeholder until the screen itself is built (issue #11); the route exists so
- * the tab bar has a destination to select.
- */
+/** The friends' step standings and their updates (issue #11); sample data until steps sync. */
 @Serializable
 data object SocialRoute : Route
 

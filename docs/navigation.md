@@ -44,7 +44,7 @@ that opens nothing.
 | `LogInRoute` | `LogInScreen` | `AUTH` | start destination of the app |
 | `SignUpRoute` | `SignUpScreen` | `AUTH` | goes back to Log In |
 | `HomeRoute` | `ui.home.HomeRoute()` → `HomeScreen` | `MAIN` | first tab; the entry point owns the ViewModel and step counter, so the graph imports it under an alias |
-| `SocialRoute` | `SocialScreen` → `SocialContent` | `MAIN` | gets `SocialViewModel`; still the placeholder until issue #11 |
+| `SocialRoute` | `SocialScreen` → `SocialContent` | `MAIN` | builds `SocialViewModel` from `LocalAppServices`; sample standings until friends' steps sync, see [social.md](social.md) |
 | `HistoryRoute` | `HistoryScreen` | `MAIN` | builds its ViewModel from `LocalAppServices` |
 | `ProfileRoute` | `ProfileScreen` | `MAIN` | shows `EditProfileScreen` in place while a draft is open |
 
