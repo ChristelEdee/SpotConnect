@@ -1,5 +1,6 @@
 package com.example.spotconnect.ui.login
 
+import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -47,6 +48,14 @@ fun LogInContent(
 @Preview(showBackground = true)
 @Composable
 private fun LogInContentPreview() {
+    SpotConnectTheme {
+        LogInContent(state = LogInUiState())
+    }
+}
+
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun LogInContentDarkPreview() {
     SpotConnectTheme {
         LogInContent(state = LogInUiState())
     }
