@@ -29,6 +29,7 @@ import com.example.spotconnect.data.local.FriendUpdateKind
 import com.example.spotconnect.data.local.FriendUpdateSummary
 import com.example.spotconnect.data.local.StandingSummary
 import com.example.spotconnect.data.local.StandingsPeriod
+import com.example.spotconnect.layout.LocalTopBarInset
 import com.example.spotconnect.ui.components.DayHeader
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import com.example.spotconnect.ui.viewmodels.SocialUiState
@@ -55,9 +56,10 @@ fun SocialContent(
     onPeriodSelect: (StandingsPeriod) -> Unit = {},
     onCheerClick: (String) -> Unit = {},
 ) {
+    val topBarInset = LocalTopBarInset.current
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(start = 24.dp, top = 16.dp + topBarInset, end = 24.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "periods") {

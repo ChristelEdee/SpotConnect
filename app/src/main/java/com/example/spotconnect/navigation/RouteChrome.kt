@@ -1,9 +1,7 @@
 package com.example.spotconnect.navigation
 
-import androidx.annotation.StringRes
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
-import com.example.spotconnect.R
 
 /**
  * The part of the app a destination belongs to.
@@ -23,13 +21,10 @@ enum class ScreenSection {
 /**
  * What the shared layout draws around the current screen.
  *
- * @property titleRes the top bar title, taken from the app's string resources so it is translated
- * with the rest of the app.
- * @property showsTopBar whether the title bar is drawn.
+ * @property showsTopBar whether the top bar is drawn.
  * @property showsBottomBar whether the tab bar is drawn.
  */
 data class RouteChrome(
-    @get:StringRes val titleRes: Int,
     val showsTopBar: Boolean,
     val showsBottomBar: Boolean,
 )
@@ -45,14 +40,12 @@ fun chromeFor(section: ScreenSection?): RouteChrome =
     when (section) {
         ScreenSection.MAIN ->
             RouteChrome(
-                titleRes = R.string.app_name,
                 showsTopBar = true,
                 showsBottomBar = true,
             )
 
         ScreenSection.AUTH, null ->
             RouteChrome(
-                titleRes = R.string.app_name,
                 showsTopBar = false,
                 showsBottomBar = false,
             )
