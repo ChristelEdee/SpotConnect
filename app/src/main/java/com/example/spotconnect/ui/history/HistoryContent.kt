@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
+import com.example.spotconnect.layout.LocalTopBarInset
 import com.example.spotconnect.ui.components.DayHeader
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import com.example.spotconnect.ui.viewmodels.HistoryFilter
@@ -50,7 +51,10 @@ fun HistoryContent(
     onAddClick: (HistoryEncounter) -> Unit = {},
     onProfileClick: (HistoryEncounter) -> Unit = {},
 ) {
-    Column(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+    // This screen keeps its search bar fixed, so it is inset for the bar rather than scrolling
+    // under it; the list below it is the part that scrolls.
+    val topBarInset = LocalTopBarInset.current
+    Column(modifier = modifier.fillMaxSize().padding(start = 24.dp, top = topBarInset, end = 24.dp)) {
         HistorySearchBar(
             query = state.query,
             onQueryChange = onQueryChange,

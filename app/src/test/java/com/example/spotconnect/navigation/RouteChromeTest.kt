@@ -1,7 +1,5 @@
 package com.example.spotconnect.navigation
 
-import com.example.spotconnect.R
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,7 +16,6 @@ class RouteChromeTest {
 
         assertTrue(chrome.showsTopBar)
         assertTrue(chrome.showsBottomBar)
-        assertEquals(R.string.app_name, chrome.titleRes)
     }
 
     @Test

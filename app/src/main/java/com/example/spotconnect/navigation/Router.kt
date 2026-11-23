@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -56,7 +55,6 @@ fun Router(modifier: Modifier = Modifier) {
     val navigator = rememberNavigator(navController)
     val section = sectionFor(navigator.currentDestination())
     val chrome = chromeFor(section)
-    val title = stringResource(chrome.titleRes)
 
     // Signing out is asked for twice — by the profile's Log out button, and by backing out of the
     // tabs — so the work is written once and both callers use it.
@@ -89,7 +87,6 @@ fun Router(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.background,
         ) {
             MainLayout(
-                title = title,
                 showsTopBar = chrome.showsTopBar,
                 showsBottomBar = chrome.showsBottomBar,
             ) {

@@ -55,6 +55,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.spotconnect.ble.BlePermissions
 import com.example.spotconnect.data.local.RoomProfileDataSource
+import com.example.spotconnect.layout.LocalTopBarInset
 import com.example.spotconnect.provider.LocalAppServices
 import com.example.spotconnect.ui.profile.edit.EditProfileScreen
 import com.example.spotconnect.ui.theme.SpotConnectTheme
@@ -162,6 +163,7 @@ fun ProfileContent(
     permissionNotice: String? = null,
     onOpenSettings: () -> Unit = {},
 ) {
+    val topBarInset = LocalTopBarInset.current
     Column(
         modifier =
             modifier
@@ -174,7 +176,7 @@ fun ProfileContent(
                             MaterialTheme.colorScheme.surfaceContainerLow,
                         ),
                     ),
-                ).padding(24.dp),
+                ).padding(start = 24.dp, top = 24.dp + topBarInset, end = 24.dp, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

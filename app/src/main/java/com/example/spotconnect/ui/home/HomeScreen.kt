@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
+import com.example.spotconnect.layout.LocalTopBarInset
 import com.example.spotconnect.ui.steps.StepCountStatus
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import java.text.NumberFormat
@@ -53,12 +54,13 @@ fun HomeScreen(
     onStepCountActionClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val topBarInset = LocalTopBarInset.current
     Column(
         modifier =
             modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(start = 24.dp, top = 16.dp + topBarInset, end = 24.dp, bottom = 16.dp),
     ) {
         HomeGreeting(displayName = summary.displayName)
         Spacer(modifier = Modifier.height(32.dp))

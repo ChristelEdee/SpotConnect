@@ -117,7 +117,7 @@ every other screen and needs no `Application` cast.
 
 - `sectionFor(destination)` maps the current destination to a `ScreenSection` (`AUTH`, `MAIN`, or
   `null` before anything has resolved).
-- `chromeFor(section)` says which bars that section gets and what the title is.
+- `chromeFor(section)` says which bars that section gets.
 
 `AUTH` gets no bars, because the sign-in screens paint their own gradient over the whole window;
 `null` gets no bars either, because drawing them for one frame would flash them over the sign-in

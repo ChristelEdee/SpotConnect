@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.abs
@@ -132,6 +133,7 @@ private val dotSpecs: List<DotSpec> =
  * The animation is read inside the draw scope, so a frame only redraws the canvas instead of
  * recomposing the whole sign-in page.
  */
+@Preview(showBackground = true)
 @Composable
 fun AuthBackground(modifier: Modifier = Modifier) {
     val inspection = LocalInspectionMode.current
