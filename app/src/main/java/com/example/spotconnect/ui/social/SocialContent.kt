@@ -56,6 +56,7 @@ fun SocialContent(
     onPeriodSelect: (StandingsPeriod) -> Unit = {},
     onCheerClick: (String) -> Unit = {},
 ) {
+
     val topBarInset = LocalTopBarInset.current
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -208,6 +209,7 @@ private fun standingsTitle(period: StandingsPeriod): Int =
 private fun SocialContentPreview() {
     SpotConnectTheme {
         Surface {
+
             SocialContent(
                 state =
                     SocialUiState(
