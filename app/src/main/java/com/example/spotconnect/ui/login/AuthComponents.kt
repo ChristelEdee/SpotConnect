@@ -48,15 +48,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.spotconnect.R
+import com.example.spotconnect.ui.theme.Jersey20
 
 /*
  * The pieces Log In and Sign Up are built from.
@@ -66,9 +64,6 @@ import com.example.spotconnect.R
  * different. Nothing in this file holds state: every value comes in as a parameter and every action
  * goes back out as a callback, which is what lets the screens be previewed and reused on their own.
  */
-
-/** The mock-up's typeface. Jersey 15 only ships Regular 400, so nothing here asks for bold. */
-internal val JerseyFontFamily = FontFamily(Font(R.font.jersey15_regular))
 
 /**
  * The full-window page both screens sit on: the halftone backdrop, safe insets and the screen's own
@@ -133,7 +128,8 @@ fun AuthHeader() {
         squash.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMediumLow))
     }
 
-    val titleStyle = MaterialTheme.typography.displayLarge.copy(fontFamily = JerseyFontFamily)
+    // The auth title is the page's main text, so it follows the theme's Jersey 15 display style.
+    val titleStyle = MaterialTheme.typography.displayLarge
 
     Column(
         modifier =
@@ -249,7 +245,7 @@ private fun AuthTextField(
             Text(
                 text = placeholder,
                 modifier = Modifier.fillMaxWidth(),
-                fontFamily = JerseyFontFamily,
+                fontFamily = Jersey20,
                 fontSize = 20.sp,
                 textAlign = TextAlign.Center,
                 color = colors.onSurfaceVariant,
@@ -258,7 +254,7 @@ private fun AuthTextField(
         visualTransformation = visualTransformation,
         textStyle =
             TextStyle(
-                fontFamily = JerseyFontFamily,
+                fontFamily = Jersey20,
                 fontSize = 20.sp,
                 textAlign = TextAlign.Center,
                 color = colors.onPrimaryContainer,
@@ -300,7 +296,7 @@ fun AuthErrorText(message: String?) {
     Text(
         text = message,
         color = MaterialTheme.colorScheme.error,
-        fontFamily = JerseyFontFamily,
+        fontFamily = Jersey20,
         modifier = Modifier.padding(top = 8.dp),
     )
 }
@@ -342,7 +338,7 @@ fun AuthSubmitButton(
         } else {
             Text(
                 text = label,
-                fontFamily = JerseyFontFamily,
+                fontFamily = Jersey20,
                 fontSize = 20.sp,
             )
         }
@@ -371,7 +367,7 @@ fun AuthSwitchPrompt(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = question,
-            fontFamily = JerseyFontFamily,
+            fontFamily = Jersey20,
             fontSize = 20.sp,
             color = MaterialTheme.colorScheme.onBackground,
         )
@@ -379,7 +375,7 @@ fun AuthSwitchPrompt(
 
         Text(
             text = action,
-            fontFamily = JerseyFontFamily,
+            fontFamily = Jersey20,
             fontSize = 20.sp,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
