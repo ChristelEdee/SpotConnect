@@ -2,6 +2,7 @@ package com.example.spotconnect.ui.history
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
 import com.example.spotconnect.layout.LocalTopBarInset
 import com.example.spotconnect.ui.components.DayHeader
+import com.example.spotconnect.ui.components.HalftoneBackground
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import com.example.spotconnect.ui.viewmodels.HistoryFilter
 import com.example.spotconnect.ui.viewmodels.HistoryUiState
@@ -54,70 +56,73 @@ fun HistoryContent(
     // This screen keeps its search bar fixed, so it is inset for the bar rather than scrolling
     // under it; the list below it is the part that scrolls.
     val topBarInset = LocalTopBarInset.current
-    Column(modifier = modifier.fillMaxSize().padding(start = 24.dp, top = topBarInset, end = 24.dp)) {
-        HistorySearchBar(
-            query = state.query,
-            onQueryChange = onQueryChange,
-            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-        )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HistoryFilter.entries.forEach { filter ->
-                FilterChip(
-                    selected = state.filter == filter,
-                    onClick = { onFilterChange(filter) },
-                    label = {
-                        Text(
-                            stringResource(
-                                when (filter) {
-                                    HistoryFilter.ALL -> R.string.history_filter_all
-                                    HistoryFilter.FRIENDS -> R.string.history_filter_friends
-                                    HistoryFilter.NOT_FRIENDS -> R.string.history_filter_not_friends
-                                },
-                            ),
-                        )
-                    },
-                )
-            }
-        }
-        if (state.isLoading) {
-            CircularProgressIndicator(modifier = Modifier.padding(24.dp))
-        }
-        state.error?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.history_retry)) }
-        }
-        if (state.isEmpty && !state.isLoading && state.error == null) {
-            Text(
-                text =
-                    stringResource(
-                        if (state.query.isNotBlank() || state.filter != HistoryFilter.ALL) {
-                            R.string.history_no_matches
-                        } else {
-                            R.string.history_empty
-                        },
-                    ),
-                modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Box(modifier = modifier.fillMaxSize()) {
+        HalftoneBackground(modifier = Modifier.fillMaxSize(), alpha = 0.35f)
+        Column(modifier = Modifier.fillMaxSize().padding(start = 24.dp, top = topBarInset, end = 24.dp)) {
+            HistorySearchBar(
+                query = state.query,
+                onQueryChange = onQueryChange,
+                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
             )
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                state.days.forEach { day ->
-                    item(key = day.dateLabel) {
-                        DayHeader(date = day.dateLabel)
-                    }
-                    items(items = day.encounters, key = { it.id }) { encounter ->
-                        EncounterCard(
-                            encounter = encounter,
-                            onAddClick = { onAddClick(encounter) },
-                            onProfileClick = { onProfileClick(encounter) },
-                        )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HistoryFilter.entries.forEach { filter ->
+                    FilterChip(
+                        selected = state.filter == filter,
+                        onClick = { onFilterChange(filter) },
+                        label = {
+                            Text(
+                                stringResource(
+                                    when (filter) {
+                                        HistoryFilter.ALL -> R.string.history_filter_all
+                                        HistoryFilter.FRIENDS -> R.string.history_filter_friends
+                                        HistoryFilter.NOT_FRIENDS -> R.string.history_filter_not_friends
+                                    },
+                                ),
+                            )
+                        },
+                    )
+                }
+            }
+            if (state.isLoading) {
+                CircularProgressIndicator(modifier = Modifier.padding(24.dp))
+            }
+            state.error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.history_retry)) }
+            }
+            if (state.isEmpty && !state.isLoading && state.error == null) {
+                Text(
+                    text =
+                        stringResource(
+                            if (state.query.isNotBlank() || state.filter != HistoryFilter.ALL) {
+                                R.string.history_no_matches
+                            } else {
+                                R.string.history_empty
+                            },
+                        ),
+                    modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    state.days.forEach { day ->
+                        item(key = day.dateLabel) {
+                            DayHeader(date = day.dateLabel)
+                        }
+                        items(items = day.encounters, key = { it.id }) { encounter ->
+                            EncounterCard(
+                                encounter = encounter,
+                                onAddClick = { onAddClick(encounter) },
+                                onProfileClick = { onProfileClick(encounter) },
+                            )
+                        }
                     }
                 }
             }

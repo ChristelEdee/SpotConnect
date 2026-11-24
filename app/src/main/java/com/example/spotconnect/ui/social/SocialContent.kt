@@ -2,6 +2,7 @@ package com.example.spotconnect.ui.social
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +32,7 @@ import com.example.spotconnect.data.local.StandingSummary
 import com.example.spotconnect.data.local.StandingsPeriod
 import com.example.spotconnect.layout.LocalTopBarInset
 import com.example.spotconnect.ui.components.DayHeader
+import com.example.spotconnect.ui.components.HalftoneBackground
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import com.example.spotconnect.ui.viewmodels.SocialUiState
 import com.example.spotconnect.ui.viewmodels.groupUpdatesByDay
@@ -56,63 +58,65 @@ fun SocialContent(
     onPeriodSelect: (StandingsPeriod) -> Unit = {},
     onCheerClick: (String) -> Unit = {},
 ) {
-
     val topBarInset = LocalTopBarInset.current
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, top = 16.dp + topBarInset, end = 24.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(key = "periods") {
-            PeriodChips(selected = state.period, onSelect = onPeriodSelect)
-        }
-        item(key = "title") {
-            Text(
-                text = stringResource(standingsTitle(state.period)),
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    Box(modifier = modifier.fillMaxSize()) {
+        HalftoneBackground(modifier = Modifier.fillMaxSize(), alpha = 0.35f)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 24.dp, top = 16.dp + topBarInset, end = 24.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(key = "periods") {
+                PeriodChips(selected = state.period, onSelect = onPeriodSelect)
+            }
+            item(key = "title") {
+                Text(
+                    text = stringResource(standingsTitle(state.period)),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).semantics { heading() },
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
-        if (state.hasFriends) {
-            item(key = "chart") {
-                StandingsChart(standings = state.standings, modifier = Modifier.padding(top = 8.dp))
-            }
-            item(key = "leader") {
-                LeaderText(state = state)
-            }
-        } else {
-            item(key = "no-friends") {
-                EmptyText(text = stringResource(R.string.social_no_friends))
-            }
-        }
-
-        item(key = "divider") {
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 8.dp),
-                thickness = 2.dp,
-                color = MaterialTheme.colorScheme.primaryContainer,
-            )
-        }
-
-        if (state.updateDays.isEmpty()) {
-            item(key = "no-updates") {
-                EmptyText(text = stringResource(R.string.social_no_updates))
-            }
-        } else {
-            state.updateDays.forEach { day ->
-                item(key = "day-${day.dateLabel}") {
-                    DayHeader(date = day.dateLabel)
+            if (state.hasFriends) {
+                item(key = "chart") {
+                    StandingsChart(standings = state.standings, modifier = Modifier.padding(top = 8.dp))
                 }
-                items(items = day.updates, key = { it.id }) { update ->
-                    FriendUpdateCard(
-                        update = update,
-                        cheered = update.id in state.cheered,
-                        onCheerClick = { onCheerClick(update.id) },
-                    )
+                item(key = "leader") {
+                    LeaderText(state = state)
+                }
+            } else {
+                item(key = "no-friends") {
+                    EmptyText(text = stringResource(R.string.social_no_friends))
+                }
+            }
+
+            item(key = "divider") {
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    thickness = 2.dp,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                )
+            }
+
+            if (state.updateDays.isEmpty()) {
+                item(key = "no-updates") {
+                    EmptyText(text = stringResource(R.string.social_no_updates))
+                }
+            } else {
+                state.updateDays.forEach { day ->
+                    item(key = "day-${day.dateLabel}") {
+                        DayHeader(date = day.dateLabel)
+                    }
+                    items(items = day.updates, key = { it.id }) { update ->
+                        FriendUpdateCard(
+                            update = update,
+                            cheered = update.id in state.cheered,
+                            onCheerClick = { onCheerClick(update.id) },
+                        )
+                    }
                 }
             }
         }
@@ -209,7 +213,6 @@ private fun standingsTitle(period: StandingsPeriod): Int =
 private fun SocialContentPreview() {
     SpotConnectTheme {
         Surface {
-
             SocialContent(
                 state =
                     SocialUiState(

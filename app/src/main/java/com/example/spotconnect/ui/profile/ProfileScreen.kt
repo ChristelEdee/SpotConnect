@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -57,6 +56,7 @@ import com.example.spotconnect.ble.BlePermissions
 import com.example.spotconnect.data.local.RoomProfileDataSource
 import com.example.spotconnect.layout.LocalTopBarInset
 import com.example.spotconnect.provider.LocalAppServices
+import com.example.spotconnect.ui.components.HalftoneBackground
 import com.example.spotconnect.ui.profile.edit.EditProfileScreen
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import com.example.spotconnect.ui.viewmodels.ProfileDetails
@@ -103,16 +103,19 @@ fun ProfileScreen(
     if (state.draft != null) {
         BackHandler(onBack = profileViewModel::cancelEdit)
 
-        EditProfileScreen(
-            draft = state.draft,
-            onChange = profileViewModel::updateDraft,
-            onPhotoUrlChange = profileViewModel::setPhoto,
-            onSave = profileViewModel::saveProfile,
-            onCancel = profileViewModel::cancelEdit,
-            modifier = modifier,
-            isSaving = state.isSaving,
-            saveError = state.error,
-        )
+        Box(modifier = modifier.fillMaxSize()) {
+            HalftoneBackground(modifier = Modifier.fillMaxSize(), alpha = 0.35f)
+            EditProfileScreen(
+                draft = state.draft,
+                onChange = profileViewModel::updateDraft,
+                onPhotoUrlChange = profileViewModel::setPhoto,
+                onSave = profileViewModel::saveProfile,
+                onCancel = profileViewModel::cancelEdit,
+                modifier = Modifier,
+                isSaving = state.isSaving,
+                saveError = state.error,
+            )
+        }
         return
     }
 
@@ -127,6 +130,7 @@ fun ProfileScreen(
         }
     }
     Box(modifier = modifier.fillMaxSize()) {
+        HalftoneBackground(modifier = Modifier.fillMaxSize(), alpha = 0.5f)
         ProfileContent(
             state = profileViewModel.uiState,
             onEdit = profileViewModel::editProfile,
@@ -169,14 +173,7 @@ fun ProfileContent(
             modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.background,
-                            MaterialTheme.colorScheme.surfaceContainerLow,
-                        ),
-                    ),
-                ).padding(start = 24.dp, top = 24.dp + topBarInset, end = 24.dp, bottom = 24.dp),
+                .padding(start = 24.dp, top = 24.dp + topBarInset, end = 24.dp, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
