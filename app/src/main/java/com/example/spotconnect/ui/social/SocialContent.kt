@@ -73,8 +73,7 @@ fun SocialContent(
                 Text(
                     text = stringResource(standingsTitle(state.period)),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp).semantics { heading() },
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineMedium,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

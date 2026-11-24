@@ -26,8 +26,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination
@@ -37,9 +35,7 @@ import com.example.spotconnect.navigation.HistoryRoute
 import com.example.spotconnect.navigation.HomeRoute
 import com.example.spotconnect.navigation.LocalNavigator
 import com.example.spotconnect.navigation.SocialRoute
-
-/** The tab labels keep the mock-up's Jersey 15 rather than the app's body typeface. */
-private val JerseyLabelFont = FontFamily(Font(R.font.jersey15_regular))
+import com.example.spotconnect.ui.theme.Jersey20
 
 /**
  * One tab in the bottom bar.
@@ -128,7 +124,7 @@ fun AppBottomBar(modifier: Modifier = Modifier) {
     }
 }
 
-/** One tab: its picture over its Jersey 15 label, on a capsule when it is the selected tab. */
+/** One tab: its picture over its Jersey 20 label, on a capsule when it is the selected tab. */
 @Composable
 private fun BottomBarItem(
     item: NavBarItemSpec,
@@ -159,7 +155,7 @@ private fun BottomBarItem(
         Text(
             text = item.label,
             color = contentColor,
-            fontFamily = JerseyLabelFont,
+            fontFamily = Jersey20,
             fontSize = 13.5.sp,
             lineHeight = 15.sp,
         )
