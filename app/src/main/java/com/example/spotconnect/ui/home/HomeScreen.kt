@@ -3,12 +3,10 @@ package com.example.spotconnect.ui.home
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,14 +30,18 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.spotconnect.R
 import com.example.spotconnect.layout.LocalTopBarInset
+import com.example.spotconnect.ui.components.BarChart
+import com.example.spotconnect.ui.components.BarChartEntry
 import com.example.spotconnect.ui.components.HalftoneBackground
+import com.example.spotconnect.ui.components.barRampColor
 import com.example.spotconnect.ui.steps.StepCountStatus
 import com.example.spotconnect.ui.theme.SpotConnectTheme
+import com.example.spotconnect.ui.theme.activityBarHigh
+import com.example.spotconnect.ui.theme.activityBarLow
+import com.example.spotconnect.ui.theme.activityBarMid
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -270,46 +272,29 @@ private fun StepChart(
         return
     }
 
-    val maxSteps = steps.max()
     val dayLabels =
         remember(steps.size) {
             val format = SimpleDateFormat("EEE", Locale.getDefault())
             val day = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -(steps.size - 1)) }
             List(steps.size) { format.format(day.time).also { day.add(Calendar.DAY_OF_YEAR, 1) } }
         }
+    val maxSteps = steps.max()
 
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        steps.forEachIndexed { index, daySteps ->
-            Column(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentAlignment = Alignment.BottomCenter,
-                ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .fillMaxHeight(daySteps.toFloat() / maxSteps)
-                                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                .background(MaterialTheme.colorScheme.primary),
-                    )
-                }
-                Text(
-                    text = dayLabels[index],
-                    modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+    BarChart(
+        bars =
+            steps.mapIndexed { index, daySteps ->
+                BarChartEntry(
+                    label = dayLabels[index],
+                    value = daySteps,
+                    // Higher days are brighter lime; lower days are darker olive.
+                    color = barRampColor(activityBarLow, activityBarMid, activityBarHigh, daySteps.toFloat() / maxSteps),
                 )
-            }
-        }
-    }
+            },
+        modifier = modifier,
+        barShape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp),
+        labelStyle = MaterialTheme.typography.labelMedium,
+        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

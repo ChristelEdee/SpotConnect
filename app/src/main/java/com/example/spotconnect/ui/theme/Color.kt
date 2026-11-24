@@ -81,3 +81,16 @@ val surfaceContainerLowDark = Color(0xFF171F11)
 val surfaceContainerDark = Color(0xFF1B2614)
 val surfaceContainerHighDark = Color(0xFF25311D)
 val surfaceContainerHighestDark = Color(0xFF303C27)
+
+/*
+ * The two bar-chart ramps from the mock-ups.
+ *
+ * Activity bars go from dark olive (a low day) to bright lime (the week's highest); standings bars
+ * go from dark green (last place) to golden yellow (the leader).
+ */
+val activityBarLow = Color(0xFF66883F)
+val activityBarMid = Color(0xFF92B364)
+val activityBarHigh = Color(0xFFACE16B)
+val standingsBarLow = Color(0xFF37541b)
+val standingsBarMid = Color(0xFFA2B754)
+val standingsBarHigh = Color(0xFFD9CC0C)
