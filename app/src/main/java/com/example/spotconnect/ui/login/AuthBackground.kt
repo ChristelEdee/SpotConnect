@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -24,43 +25,27 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.spotconnect.ui.components.HalftoneBackground
 import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.max
 import kotlin.math.sin
-import kotlin.random.Random
 
 /*
- * The sign-in page's halftone backdrop.
+ * The sign-in page's backdrop.
  *
- * The reference art is two horizontal bands of dots — a faint one at the top and a heavier one at the
- * bottom — with a broad, obvious blank band through the middle. Dots are largest in the bottom
- * corners and grow toward the screen edges, while the page keeps the supplied green colour ramp:
- * bright green in the top-right, medium green in the bottom-left, and almost no tint in between.
+ * This file owns only what is specific to Log In and Sign Up: the supplied green colour ramp —
+ * bright green in the top-right, medium green in the bottom-left, almost no tint in between — and
+ * the two glassy rings that rise through the bottom fifth and fade back out.
  *
- * Everything here is decoration: the page is still legible with the animation stopped, and previews
- * render a still frame. The dots drift down and to the left by one full period of their grid over a
- * slow loop, while two glassy rings rise through the bottom fifth and fade back out.
+ * The scrolling halftone those layers sit on is not auth-only: it lives in HalftoneBackground under
+ * ui/components, because the rest of the app uses the same pattern at a lower strength. It is drawn
+ * here at full strength between the ramp and the waves.
+ *
+ * Everything is decoration: the page is still legible with the animation stopped, and previews render
+ * a still frame.
  */
 
-private const val DOT_COLUMNS = 10
-private const val DOT_ROWS = 28
-private const val LOOP_MILLIS = 90_000
 private const val WAVE_MILLIS = 8_000
 private const val WAVE_COUNT = 2
-
-/** How far the horizontal bands lean clockwise across the screen, in fractions of its height. */
-private const val BAND_TILT = 0.25f
-
-/** One dot on the fixed grid: where it sits inside its cell and how much its size varies. */
-private data class DotSpec(
-    val column: Int,
-    val row: Int,
-    val jitterX: Float,
-    val jitterY: Float,
-    val scale: Float,
-    val soft: Boolean,
-)
 
 private data class AuthBackgroundPalette(
     val page: Color,
@@ -68,8 +53,6 @@ private data class AuthBackgroundPalette(
     val topRightSoft: Color,
     val bottomLeftSoft: Color,
     val bottomLeftTint: Color,
-    val dot: Color,
-    val softDot: Color,
     val wave: Color,
     val glass: Color,
     val rim: Color,
@@ -86,8 +69,6 @@ private val lightBackground =
         topRightSoft = Color(0x08AEE958),
         bottomLeftSoft = Color(0x084C9742),
         bottomLeftTint = Color(0x1F74AA56),
-        dot = Color(0xFF9FCB83),
-        softDot = Color(0xFFB8DCA1),
         wave = Color(0xFF9AC876),
         glass = Color(0xFFB0D28C),
         rim = Color(0xFFF8FFF0),
@@ -100,37 +81,15 @@ private val darkBackground =
         topRightSoft = Color(0x0A8FB05A),
         bottomLeftSoft = Color(0x0A3E5A31),
         bottomLeftTint = Color(0x263E5A31),
-        dot = Color(0xFF486330),
-        softDot = Color(0xFF3A5428),
         wave = Color(0xFF3E5C2C),
         glass = Color(0xFF6F8F56),
         rim = Color(0xFFC7E0AE),
     )
 
-// A fixed seed keeps the dots in the same place between launches and previews.
-private val dotSpecs: List<DotSpec> =
-    buildList {
-        val random = Random(73)
-        repeat(DOT_COLUMNS) { column ->
-            repeat(DOT_ROWS) { row ->
-                add(
-                    DotSpec(
-                        column = column,
-                        row = row,
-                        jitterX = random.nextFloat() * 0.24f - 0.12f,
-                        jitterY = random.nextFloat() * 0.24f - 0.12f,
-                        scale = 0.88f + random.nextFloat() * 0.24f,
-                        soft = random.nextFloat() < 0.30f,
-                    ),
-                )
-            }
-        }
-    }
-
 /**
- * Paints the reference's colour ramp, its looping bottom waves and the slowly drifting halftone.
+ * Paints the reference's colour ramp, its looping bottom waves and the shared halftone between them.
  *
- * The animation is read inside the draw scope, so a frame only redraws the canvas instead of
+ * The wave animation is read inside the draw scope, so a frame only redraws the canvas instead of
  * recomposing the whole sign-in page.
  */
 @Preview(showBackground = true)
@@ -138,22 +97,6 @@ private val dotSpecs: List<DotSpec> =
 fun AuthBackground(modifier: Modifier = Modifier) {
     val inspection = LocalInspectionMode.current
     val palette = if (isSystemInDarkTheme()) darkBackground else lightBackground
-
-    val dotProgress: State<Float> =
-        if (inspection) {
-            remember { mutableFloatStateOf(0f) }
-        } else {
-            rememberInfiniteTransition(label = "auth-background").animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec =
-                    infiniteRepeatable(
-                        animation = tween(durationMillis = LOOP_MILLIS, easing = LinearEasing),
-                        repeatMode = RepeatMode.Restart,
-                    ),
-                label = "halftone-scroll",
-            )
-        }
 
     val waveProgress: State<Float> =
         if (inspection) {
@@ -171,24 +114,30 @@ fun AuthBackground(modifier: Modifier = Modifier) {
             )
         }
 
-    Canvas(modifier = modifier.fillMaxSize()) {
-        drawRect(color = palette.page)
-        drawRect(
-            brush =
-                Brush.linearGradient(
-                    colorStops =
-                        arrayOf(
-                            0f to palette.topRightTint,
-                            0.30f to palette.topRightSoft,
-                            0.70f to palette.bottomLeftSoft,
-                            1f to palette.bottomLeftTint,
-                        ),
-                    start = Offset(size.width, 0f),
-                    end = Offset(0f, size.height),
-                ),
-        )
-        drawHalftone(palette, dotProgress.value)
-        drawWaves(palette, waveProgress.value)
+    Box(modifier = modifier.fillMaxSize()) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawRect(color = palette.page)
+            drawRect(
+                brush =
+                    Brush.linearGradient(
+                        colorStops =
+                            arrayOf(
+                                0f to palette.topRightTint,
+                                0.30f to palette.topRightSoft,
+                                0.70f to palette.bottomLeftSoft,
+                                1f to palette.bottomLeftTint,
+                            ),
+                        start = Offset(size.width, 0f),
+                        end = Offset(0f, size.height),
+                    ),
+            )
+        }
+
+        HalftoneBackground(modifier = Modifier.fillMaxSize())
+
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawWaves(palette, waveProgress.value)
+        }
     }
 }
 
@@ -327,86 +276,4 @@ private fun DrawScope.drawRimArc(
         size = Size(radiusX * 2f, radiusY * 2f),
         style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
     )
-}
-
-private fun DrawScope.drawHalftone(
-    palette: AuthBackgroundPalette,
-    progress: Float,
-) {
-    val margin = 48.dp.toPx()
-    val periodX = size.width + margin * 2f
-    val periodY = size.height + margin * 2f
-    val cellWidth = periodX / DOT_COLUMNS
-    val cellHeight = periodY / DOT_ROWS
-    val offsetX = -progress * periodX
-    val offsetY = progress * periodY
-    val maxRadius = 12.5.dp.toPx()
-
-    dotSpecs.forEach { dot ->
-        // The offset rows make a honeycomb instead of a square grid; the small jitter keeps the
-        // pattern from looking machined without turning it back into scattered dots.
-        val stagger = if (dot.row % 2 == 0) 0f else 0.5f
-        val x =
-            wrap(
-                -margin + (dot.column + 0.5f + stagger + dot.jitterX) * cellWidth + offsetX,
-                -margin,
-                size.width + margin,
-            )
-        val y =
-            wrap(
-                -margin + (dot.row + 0.5f + dot.jitterY) * cellHeight + offsetY,
-                -margin,
-                size.height + margin,
-            )
-
-        val horizontal = (x / size.width).coerceIn(0f, 1f)
-        val vertical = (y / size.height).coerceIn(0f, 1f)
-
-        // The reference's shader mask has two visible bands and a long black band between them, so
-        // the middle of the page stays empty across its whole width rather than having a hole in
-        // the centre. The bands are stacked vertically and then tilted clockwise, which puts their
-        // right-hand ends slightly lower than their left-hand ends.
-        val bandAxis = (vertical - BAND_TILT * (horizontal - 0.5f)).coerceIn(0f, 1f)
-        val topBand = 1f - smoothstep(0.08f, 0.20f, bandAxis)
-        val bottomBand = smoothstep(0.80f, 0.94f, bandAxis)
-        val band = max(topBand, bottomBand)
-        if (band < 0.01f) return@forEach
-
-        // Dots grow toward the bottom and toward the left and right screen edges, which makes the
-        // four corners the largest circles on the page.
-        val depth = smoothstep(0.55f, 0.95f, bandAxis)
-        val edge = abs(horizontal - 0.5f) * 2f
-        val corner = smoothstep(0.72f, 1f, edge)
-        val topCorner = corner * (1f - smoothstep(0.06f, 0.22f, vertical))
-        val sizeFactor =
-            (0.42f + 0.58f * depth) * (0.92f + 0.16f * edge) * (1f + 0.60f * topCorner)
-        val radius = maxRadius * sizeFactor * band * dot.scale
-        if (radius < 0.6.dp.toPx()) return@forEach
-
-        val alpha = (0.22f + 0.43f * depth) * band
-        val color = if (dot.soft) palette.softDot else palette.dot
-        drawCircle(color = color.copy(alpha = alpha), radius = radius, center = Offset(x, y))
-    }
-}
-
-/** A smooth 0-to-1 fade between [edge0] and [edge1]. */
-private fun smoothstep(
-    edge0: Float,
-    edge1: Float,
-    value: Float,
-): Float {
-    val t = ((value - edge0) / (edge1 - edge0)).coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
-}
-
-/** Wraps [value] into [start] until [end], keeping the drift seamless when it loops. */
-private fun wrap(
-    value: Float,
-    start: Float,
-    end: Float,
-): Float {
-    val period = end - start
-    if (period <= 0f) return start
-    val wrapped = (value - start) % period
-    return start + if (wrapped < 0f) wrapped + period else wrapped
 }

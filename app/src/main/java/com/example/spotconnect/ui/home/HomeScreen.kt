@@ -35,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
 import com.example.spotconnect.layout.LocalTopBarInset
+import com.example.spotconnect.ui.components.HalftoneBackground
 import com.example.spotconnect.ui.steps.StepCountStatus
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import java.text.NumberFormat
@@ -55,33 +56,36 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val topBarInset = LocalTopBarInset.current
-    Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, top = 16.dp + topBarInset, end = 24.dp, bottom = 16.dp),
-    ) {
-        HomeGreeting(displayName = summary.displayName)
-        Spacer(modifier = Modifier.height(32.dp))
-        StepsSection(
-            stepCount = stepCount,
-            stepGoal = summary.stepGoal,
-            onActionClick = onStepCountActionClick,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        StepChart(
-            steps = weeklyStepsWithToday(summary.weeklySteps, stepCount),
-            modifier = Modifier.fillMaxWidth().height(180.dp),
-        )
-        Spacer(modifier = Modifier.height(32.dp))
-        SpotsCrossedText(count = summary.spotsCrossedRecently)
-        Spacer(modifier = Modifier.height(16.dp))
-        PlaceholderBox(
-            label = stringResource(R.string.home_map_placeholder),
-            modifier = Modifier.fillMaxWidth().height(240.dp),
-            showBorder = true,
-        )
+    Box(modifier = modifier.fillMaxSize()) {
+        HalftoneBackground(modifier = Modifier.fillMaxSize(), alpha = 0.35f)
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 24.dp, top = 16.dp + topBarInset, end = 24.dp, bottom = 16.dp),
+        ) {
+            HomeGreeting(displayName = summary.displayName)
+            Spacer(modifier = Modifier.height(32.dp))
+            StepsSection(
+                stepCount = stepCount,
+                stepGoal = summary.stepGoal,
+                onActionClick = onStepCountActionClick,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            StepChart(
+                steps = weeklyStepsWithToday(summary.weeklySteps, stepCount),
+                modifier = Modifier.fillMaxWidth().height(180.dp),
+            )
+            Spacer(modifier = Modifier.height(32.dp))
+            SpotsCrossedText(count = summary.spotsCrossedRecently)
+            Spacer(modifier = Modifier.height(16.dp))
+            PlaceholderBox(
+                label = stringResource(R.string.home_map_placeholder),
+                modifier = Modifier.fillMaxWidth().height(240.dp),
+                showBorder = true,
+            )
+        }
     }
 }
 
