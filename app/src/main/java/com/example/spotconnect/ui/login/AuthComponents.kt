@@ -34,6 +34,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -43,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +56,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -64,6 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.spotconnect.R
 import com.example.spotconnect.ui.theme.Jersey20
 import kotlin.math.PI
 import kotlin.math.sin
@@ -176,7 +182,7 @@ fun AuthHeader() {
                 transformOrigin = TransformOrigin(0.5f, 1f)
             },
         horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+    ) {
         Text(
             text = "Welcome to",
             style = titleStyle,
@@ -225,19 +231,36 @@ fun EmailField(
     )
 }
 
-/** The password field, shared by both screens; its text is masked. */
+/** The password field, shared by both screens; the eye button reveals or masks its text. */
 @Composable
 fun PasswordField(
     password: String,
     setPassword: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
+
     AuthTextField(
         value = password,
         onValueChange = setPassword,
         placeholder = "enter password...",
         modifier = modifier,
-        visualTransformation = PasswordVisualTransformation(),
+        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+        trailingIcon = {
+            IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                Icon(
+                    painter =
+                        painterResource(
+                            if (passwordVisible) R.drawable.ic_visibility_off else R.drawable.ic_visibility,
+                        ),
+                    contentDescription =
+                        stringResource(
+                            if (passwordVisible) R.string.hide_password else R.string.show_password,
+                        ),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        },
     )
 }
 
@@ -369,6 +392,7 @@ private fun AuthTextField(
     placeholder: String,
     modifier: Modifier = Modifier,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailingIcon: @Composable (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
@@ -380,48 +404,59 @@ private fun AuthTextField(
             ),
         )
 
-    TextField(
-        value = value,
-        onValueChange = onValueChange,
-        placeholder = {
-            WavyPlaceholder(
-                text = placeholder,
-                animate = value.isEmpty(),
+    Box(
+        modifier = modifier.fillMaxWidth().height(56.dp),
+    ) {
+        TextField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = {
+                WavyPlaceholder(
+                    text = placeholder,
+                    animate = value.isEmpty(),
+                )
+            },
+            visualTransformation = visualTransformation,
+            textStyle =
+                TextStyle(
+                    fontFamily = Jersey20,
+                    fontSize = 20.sp,
+                    textAlign = TextAlign.Center,
+                    color = colors.onPrimaryContainer,
+                ),
+            singleLine = true,
+            shape = shape,
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(fill, shape)
+                    .border(1.dp, colors.primary, shape),
+            colors =
+                TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    errorContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent,
+                    errorIndicatorColor = Color.Transparent,
+                    cursorColor = colors.primary,
+                    focusedTextColor = colors.onPrimaryContainer,
+                    unfocusedTextColor = colors.onPrimaryContainer,
+                    focusedPlaceholderColor = colors.onSurfaceVariant,
+                    unfocusedPlaceholderColor = colors.onSurfaceVariant,
+                ),
+        )
+
+        // The icon floats over the field so the text stays centred against the full width.
+        if (trailingIcon != null) {
+            Box(
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 4.dp),
+                content = { trailingIcon() },
             )
-        },
-        visualTransformation = visualTransformation,
-        textStyle =
-            TextStyle(
-                fontFamily = Jersey20,
-                fontSize = 20.sp,
-                textAlign = TextAlign.Center,
-                color = colors.onPrimaryContainer,
-            ),
-        singleLine = true,
-        shape = shape,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .background(fill, shape)
-                .border(1.dp, colors.primary, shape),
-        colors =
-            TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                disabledContainerColor = Color.Transparent,
-                errorContainerColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-                errorIndicatorColor = Color.Transparent,
-                cursorColor = colors.primary,
-                focusedTextColor = colors.onPrimaryContainer,
-                unfocusedTextColor = colors.onPrimaryContainer,
-                focusedPlaceholderColor = colors.onSurfaceVariant,
-                unfocusedPlaceholderColor = colors.onSurfaceVariant,
-            ),
-    )
+        }
+    }
 
     Spacer(modifier = Modifier.height(20.dp))
 }
