@@ -2,7 +2,11 @@ package com.example.spotconnect.ui.login
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -36,7 +40,10 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -47,14 +54,40 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.spotconnect.ui.theme.Jersey20
+import kotlin.math.PI
+import kotlin.math.sin
+
+/** How far the placeholder characters move at the crest of the wave. */
+private val PLACEHOLDER_WAVE_HEIGHT = 0.75.dp
+
+/** How much later each neighbouring character reaches the crest, in radians. */
+private const val PLACEHOLDER_WAVE_SPACING = 0.45f
+
+/** How far the title's letters move at the crest; the title is much larger than a placeholder. */
+private val TITLE_WAVE_HEIGHT = 3.dp
+
+/** A wider gap between letters than the placeholder's, so the title visibly staggers. */
+private const val TITLE_WAVE_SPACING = 0.8f
+
+/** How long the placeholder's wave takes to travel one full cycle. */
+private const val PLACEHOLDER_WAVE_DURATION_MILLIS = 2400
+
+/** The title moves more slowly than the placeholders, so its larger wave stays graceful. */
+private const val TITLE_WAVE_DURATION_MILLIS = 3600
+
+/** How long the wave takes to grow from flat to its full height. */
+private const val WAVE_FADE_MILLIS = 600
 
 /*
  * The pieces Log In and Sign Up are built from.
@@ -120,12 +153,15 @@ fun AuthHeader() {
     val drop = remember { Animatable(if (shouldAnimate) 0f else 1f) }
     val squash = remember { Animatable(0f) }
     val dropDistance = with(LocalDensity.current) { 380.dp.toPx() }
+    // The wave arrives while the title is still springing back, not after it has settled.
+    var waveStarted by remember { mutableStateOf(!shouldAnimate) }
 
     LaunchedEffect(shouldAnimate) {
         if (!shouldAnimate) return@LaunchedEffect
         drop.animateTo(1f, tween(durationMillis = 450, easing = CubicBezierEasing(0.55f, 0f, 1f, 0.45f)))
         squash.animateTo(1f, tween(durationMillis = 90))
-        squash.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMediumLow))
+        waveStarted = true
+        squash.animateTo(0f, spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow))
     }
 
     // The auth title is the page's main text, so it follows the theme's Jersey 15 display style.
@@ -139,7 +175,8 @@ fun AuthHeader() {
                 scaleY = 1f - 0.14f * squash.value
                 transformOrigin = TransformOrigin(0.5f, 1f)
             },
-    ) {
+        horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
         Text(
             text = "Welcome to",
             style = titleStyle,
@@ -149,13 +186,19 @@ fun AuthHeader() {
             fontWeight = FontWeight.Normal,
         )
 
-        Text(
+        WavyText(
             text = "SpotConnect!",
-            style = titleStyle,
-            fontSize = 55.sp,
-            lineHeight = 56.sp,
+            style =
+                titleStyle.copy(
+                    fontSize = 55.sp,
+                    lineHeight = 56.sp,
+                    fontWeight = FontWeight.Normal,
+                ),
             color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Normal,
+            waveHeight = TITLE_WAVE_HEIGHT,
+            waveSpacing = TITLE_WAVE_SPACING,
+            waveDurationMillis = TITLE_WAVE_DURATION_MILLIS,
+            animate = waveStarted,
         )
     }
 
@@ -214,6 +257,105 @@ fun UsernameField(
 }
 
 /**
+ * The placeholder with a small wave moving through it.
+ *
+ * When [animate] is false, or in a preview, the text is static and no animation is created.
+ */
+@Composable
+private fun WavyPlaceholder(
+    text: String,
+    animate: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    WavyText(
+        text = text,
+        style = TextStyle(fontFamily = Jersey20, fontSize = 20.sp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        waveHeight = PLACEHOLDER_WAVE_HEIGHT,
+        waveSpacing = PLACEHOLDER_WAVE_SPACING,
+        waveDurationMillis = PLACEHOLDER_WAVE_DURATION_MILLIS,
+        modifier = modifier.fillMaxWidth(),
+        animate = animate,
+        centered = true,
+    )
+}
+
+/**
+ * Draws [text] as individual characters with a sine wave moving through them.
+ *
+ * The row is one piece of text to a screen reader instead of one character per item. The text
+ * always keeps the same per-character layout, even before the wave starts, so turning the wave on
+ * never changes its width. When [animate] is false the characters sit flat; the wave fades in and
+ * out rather than snapping on. Previews stay static and skip the animation entirely.
+ */
+@Composable
+private fun WavyText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    waveHeight: Dp,
+    waveSpacing: Float,
+    waveDurationMillis: Int,
+    modifier: Modifier = Modifier,
+    animate: Boolean = true,
+    centered: Boolean = false,
+) {
+    if (LocalInspectionMode.current) {
+        Text(
+            text = text,
+            modifier = modifier,
+            style = style,
+            color = color,
+            textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+        )
+        return
+    }
+
+    val wavePhase =
+        if (animate) {
+            val transition = rememberInfiniteTransition(label = "text-wave")
+            transition.animateFloat(
+                initialValue = 0f,
+                targetValue = (2 * PI).toFloat(),
+                animationSpec =
+                    infiniteRepeatable(
+                        animation = tween(durationMillis = waveDurationMillis, easing = LinearEasing),
+                    ),
+                label = "text-wave-phase",
+            )
+        } else {
+            null
+        }
+    val strength = remember { Animatable(if (animate) 1f else 0f) }
+    LaunchedEffect(animate) {
+        strength.animateTo(
+            targetValue = if (animate) 1f else 0f,
+            animationSpec = tween(durationMillis = WAVE_FADE_MILLIS),
+        )
+    }
+    val amplitude = with(LocalDensity.current) { waveHeight.toPx() }
+
+    Row(
+        modifier = modifier.clearAndSetSemantics { contentDescription = text },
+        horizontalArrangement = if (centered) Arrangement.Center else Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        text.forEachIndexed { index, character ->
+            Text(
+                text = character.toString(),
+                style = style,
+                color = color,
+                modifier =
+                    Modifier.graphicsLayer {
+                        val angle = (wavePhase?.value ?: 0f) + index * waveSpacing
+                        translationY = sin(angle.toDouble()).toFloat() * amplitude * strength.value
+                    },
+            )
+        }
+    }
+}
+
+/**
  * One bordered field in the sign-in style.
  *
  * Email, password and username differ only in their placeholder and whether the text is masked, so
@@ -242,13 +384,9 @@ private fun AuthTextField(
         value = value,
         onValueChange = onValueChange,
         placeholder = {
-            Text(
+            WavyPlaceholder(
                 text = placeholder,
-                modifier = Modifier.fillMaxWidth(),
-                fontFamily = Jersey20,
-                fontSize = 20.sp,
-                textAlign = TextAlign.Center,
-                color = colors.onSurfaceVariant,
+                animate = value.isEmpty(),
             )
         },
         visualTransformation = visualTransformation,
