@@ -61,11 +61,25 @@ class EncounterRepository(
     ): Flow<List<Encounter>> = encounterDao.watchEncountersSince(ownerId, since)
 
     // Watch how many people a user met since a given time.
-    // Used by the Home screen.
     fun watchEncounterCountSince(
         ownerId: String,
         since: Long,
     ): Flow<Int> = encounterDao.watchEncounterCountSince(ownerId, since)
+
+    // Watch how many people a user met since a given time, minus anyone hidden by a block.
+    // A block hides both users from each other, so pass both directions, as for History.
+    // Used by the Home screen.
+    fun watchVisibleEncounterCountSince(
+        ownerId: String,
+        since: Long,
+        hiddenUserIds: Flow<Set<String>>,
+    ): Flow<Int> =
+        combine(
+            encounterDao.watchEncountersSince(ownerId, since),
+            hiddenUserIds,
+        ) { encounters, hidden ->
+            encounters.count { it.otherUserId !in hidden }
+        }
 
     // Check if the user has met this person at least once.
     suspend fun hasEverMet(

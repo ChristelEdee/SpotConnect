@@ -27,6 +27,7 @@ The user id is always the Firebase Auth uid, never an email or a username.
 | `blocks/{blockerId}_{blockedId}` | both uids | `blockerId`, `blockedId`, `createdAt` |
 | `tokens/{token}` | the token | `userId`, `validDate` |
 | `usernames/{username}` | the username | `uid` |
+| `reports/{reportId}` | Firestore auto id | `reporterId`, `reportedId`, `reason`, `createdAt` |
 
 Every document the app writes also carries `updatedAt`, set by `FieldValue.serverTimestamp()` and not
 by the phone, so a wrong device clock can't decide who wins.
@@ -36,6 +37,7 @@ Field conventions:
 - Timestamps are milliseconds since the epoch, stored as numbers.
 - `Friendship.status` is the enum name as a string: `PENDING`, `ACCEPTED` or `DECLINED`. A status the
   app doesn't recognise makes the document unreadable rather than silently pending.
+- `Report.reason` is the enum name too: `SPAM`, `HARASSMENT`, `INAPPROPRIATE_PROFILE` or `OTHER`.
 - Optional fields are left out of the document instead of being written as null, so "not set" and
   "empty" stay distinguishable.
 - Document ids are taken from the path, never trusted from the body, so a damaged document can't
@@ -52,6 +54,14 @@ Field conventions:
   user in a single read by id.
 - **`dailyActivity` is mapped but not synced.** Step data stays on the phone for now; the mapping and
   the rules exist so it can join the cloud later without changing the local model.
+- **`reports` is write-only, and reviewed in the Firebase console.** A report has to reach the team
+  without telling the reported user anything, so the app can create one and nothing else: no user,
+  not even the reporter, can read, edit or withdraw it, and only the fields above are accepted. The
+  team reads new reports in the console, which the rules don't apply to. The id is Firestore's own,
+  so the same person can be reported more than once. Reports have no Room table, because the app
+  never shows them; Firestore's own offline queue holds one made offline until it can be sent.
+  We chose this over a moderation inbox (email or a Cloud Function), which would need a paid plan
+  and a server, for a class project that only needs reports to be kept and reviewable.
 - **`usernames` is a claim, not a lookup table.** It is created once and never rewritten, which is
   what makes a username unique across devices. A claim is created in a transaction, and given back if
   the profile it was made for couldn't be saved.
@@ -68,6 +78,7 @@ Who may do what (enforced in `firestore.rules`, covered by `firestore-tests/`):
 | `blocks` | either participant | blocker creates and deletes; never updated |
 | `tokens` | one document by id, any signed-in user; listing denied | current owner only, and ownership never moves |
 | `usernames` | one document by id | create only, for yourself; delete only by the owner |
+| `reports` | nobody | create only, as yourself, about someone else, with a known reason; never updated or deleted |
 
 ## Indexes
 

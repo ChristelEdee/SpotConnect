@@ -53,6 +53,8 @@ Making it real needs, in order:
 2. Let accepted friends read those documents in `firestore.rules`.
 3. Write a Room-backed `SocialDataSource` that joins `friendships.watchFriends(uid)`, the friends'
    daily totals and `users.watchUsers(ids)` for the names, and emits updates from the same data.
+   Blocked users need no extra filter there: blocking deletes the friendship in both directions
+   (`BlockFilteringTest` checks it), so a blocked person is never in `watchFriends`.
 4. Swap it in for `SampleSocialDataSource` in `socialViewModel()` in `SocialScreen.kt`.
 
 Nothing in the ViewModel, the content or the tests changes for that: they only see `SocialDataSource`.

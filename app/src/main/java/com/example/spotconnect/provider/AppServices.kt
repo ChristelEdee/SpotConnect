@@ -7,6 +7,7 @@ import com.example.spotconnect.data.local.DailyActivityRepository
 import com.example.spotconnect.data.local.EncounterRepository
 import com.example.spotconnect.data.local.FriendshipRepository
 import com.example.spotconnect.data.local.UserRepository
+import com.example.spotconnect.data.remote.ReportRemoteSource
 import com.example.spotconnect.data.remote.UserRemoteSource
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.data.sync.DataSyncer
@@ -45,6 +46,9 @@ interface AppServices {
 
     /** Blocks, in both directions. */
     val blocks: BlockRepository
+
+    /** Files reports straight to Firestore; they are never read back on the phone. */
+    val reports: ReportRemoteSource
 
     /** The Bluetooth tokens the user publishes so nearby phones can resolve them. */
     val tokens: BluetoothTokenRepository

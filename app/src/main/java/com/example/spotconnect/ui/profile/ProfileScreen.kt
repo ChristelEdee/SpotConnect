@@ -22,8 +22,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -58,7 +60,10 @@ import com.example.spotconnect.layout.LocalTopBarInset
 import com.example.spotconnect.provider.LocalAppServices
 import com.example.spotconnect.ui.components.HalftoneBackground
 import com.example.spotconnect.ui.profile.edit.EditProfileScreen
+import com.example.spotconnect.ui.safety.BlockedUsersList
+import com.example.spotconnect.ui.safety.blockReportViewModel
 import com.example.spotconnect.ui.theme.SpotConnectTheme
+import com.example.spotconnect.ui.viewmodels.BlockReportViewModel
 import com.example.spotconnect.ui.viewmodels.ProfileDetails
 import com.example.spotconnect.ui.viewmodels.ProfileUiState
 import com.example.spotconnect.ui.viewmodels.ProfileViewModel
@@ -86,12 +91,17 @@ private fun profileViewModel(): ProfileViewModel {
     return viewModel(factory = factory)
 }
 
-/** Connects the profile to its ViewModel and opens the editor when a draft exists. */
+/**
+ * Connects the profile to its ViewModel and opens the editor when a draft exists. The Blocked users
+ * button opens the list in a sheet, driven by a [BlockReportViewModel].
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
     profileViewModel: ProfileViewModel = profileViewModel(),
+    safety: BlockReportViewModel = blockReportViewModel(),
 ) {
     val state = profileViewModel.uiState
     val context = LocalContext.current
@@ -129,6 +139,14 @@ fun ProfileScreen(
             profileViewModel.clearNotice(message)
         }
     }
+    LaunchedEffect(safety.uiState.message) {
+        val message = safety.uiState.message ?: return@LaunchedEffect
+        try {
+            snackbarHost.showSnackbar(message, duration = SnackbarDuration.Short)
+        } finally {
+            safety.clearMessage(message)
+        }
+    }
     Box(modifier = modifier.fillMaxSize()) {
         HalftoneBackground(modifier = Modifier.fillMaxSize(), alpha = 0.5f)
         ProfileContent(
@@ -136,7 +154,7 @@ fun ProfileScreen(
             onEdit = profileViewModel::editProfile,
             onRetry = profileViewModel::retry,
             onVisibilityChange = profileViewModel::setVisibility,
-            onBlockedUsers = { profileViewModel.showNotice("Blocked users list is coming soon.") },
+            onBlockedUsers = { safety.showBlockedUsers(true) },
             onLogout = onLogout,
             onDeleteAccount = { profileViewModel.showNotice("Account deletion is not connected in this layout preview.") },
             permissionNotice = if (permissionsMissing) DISCOVERY_PERMISSION_MESSAGE else null,
@@ -150,6 +168,15 @@ fun ProfileScreen(
             },
         )
         SnackbarHost(snackbarHost, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
+    }
+    if (safety.uiState.showingBlockedUsers) {
+        ModalBottomSheet(onDismissRequest = { safety.showBlockedUsers(false) }) {
+            BlockedUsersList(
+                users = safety.uiState.blockedUsers,
+                isWorking = safety.uiState.isWorking,
+                onUnblock = safety::unblock,
+            )
+        }
     }
 }
 

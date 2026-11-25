@@ -23,13 +23,14 @@ class RoomHomeDataSource(
     private val users: UserRepository,
     private val encounters: EncounterRepository,
     private val dailyActivity: DailyActivityRepository,
+    private val blocks: BlockRepository,
 ) : HomeDataSource {
     override fun watchProfile(userId: String) = users.watchProfile(userId)
 
     override fun watchEncounterCountSince(
         userId: String,
         since: Long,
-    ) = encounters.watchEncounterCountSince(userId, since)
+    ) = encounters.watchVisibleEncounterCountSince(userId, since, blocks.watchHiddenUserIds(userId))
 
     override fun watchDailyActivityBetween(
         userId: String,

@@ -105,6 +105,24 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.userId == request.auth.uid;
     }
 
+    // reports/{reportId}: one user reporting another. The app writes a report and never reads it
+    // back; the team reviews reports in the Firebase console, which these rules don't apply to.
+    match /reports/{reportId} {
+      // Only for yourself, about somebody else, with a reason the app knows and nothing extra.
+      allow create: if signedIn() &&
+        request.resource.data.keys().hasOnly(['reporterId', 'reportedId', 'reason', 'createdAt', 'updatedAt']) &&
+        request.resource.data.reporterId == request.auth.uid &&
+        request.resource.data.reportedId is string &&
+        request.resource.data.reportedId.size() > 0 &&
+        request.resource.data.reportedId != request.auth.uid &&
+        request.resource.data.reason in ['SPAM', 'HARASSMENT', 'INAPPROPRIATE_PROFILE', 'OTHER'] &&
+        request.resource.data.createdAt is number;
+
+      // Nobody reads, edits or withdraws a report from the app, so a reported user can never find
+      // out who reported them.
+      allow read, update, delete: if false;
+    }
+
     // usernames/{username}: the claim that keeps a username unique across devices.
     match /usernames/{username} {
       // The claim is created once and never rewritten, so the first writer wins.

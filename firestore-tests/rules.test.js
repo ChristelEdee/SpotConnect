@@ -165,6 +165,52 @@ describe('blocks', () => {
   });
 });
 
+describe('reports', () => {
+  const report = { reporterId: ALICE, reportedId: BOB, reason: 'HARASSMENT', createdAt: 1700000000000 };
+
+  async function seedReport() {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'reports', 'r1'), report);
+    });
+  }
+
+  test('a user can report someone else', async () => {
+    await assertSucceeds(setDoc(doc(asUser(ALICE), 'reports', 'r1'), report));
+  });
+
+  test('a user cannot file a report in someone else\'s name', async () => {
+    await assertFails(setDoc(doc(asUser(ALICE), 'reports', 'r1'), { ...report, reporterId: BOB, reportedId: ALICE }));
+  });
+
+  test('a user cannot report themselves', async () => {
+    await assertFails(setDoc(doc(asUser(ALICE), 'reports', 'r1'), { ...report, reportedId: ALICE }));
+  });
+
+  test('a report needs a reason the app knows', async () => {
+    await assertFails(setDoc(doc(asUser(ALICE), 'reports', 'r1'), { ...report, reason: 'BORING' }));
+  });
+
+  test('a report cannot carry extra fields', async () => {
+    await assertFails(setDoc(doc(asUser(ALICE), 'reports', 'r1'), { ...report, note: 'free text' }));
+  });
+
+  test('a signed-out user cannot report', async () => {
+    await assertFails(setDoc(doc(asGuest(), 'reports', 'r1'), report));
+  });
+
+  test('nobody can read a report, not even the reporter or the reported user', async () => {
+    await seedReport();
+    await assertFails(getDoc(doc(asUser(ALICE), 'reports', 'r1')));
+    await assertFails(getDoc(doc(asUser(BOB), 'reports', 'r1')));
+  });
+
+  test('a report cannot be changed or withdrawn', async () => {
+    await seedReport();
+    await assertFails(updateDoc(doc(asUser(ALICE), 'reports', 'r1'), { reason: 'SPAM' }));
+    await assertFails(deleteDoc(doc(asUser(ALICE), 'reports', 'r1')));
+  });
+});
+
 describe('bluetooth tokens', () => {
   const token = { userId: ALICE, validDate: 1700000000000 };
 

@@ -42,6 +42,8 @@ import com.example.spotconnect.ui.viewmodels.groupByDay
  *
  * @param onQueryChange reports edits to the search field.
  * @param onAddClick reports a card's Add button; the friend cards do not offer it.
+ * @param onBlockClick reports Block picked from a card's menu.
+ * @param onReportClick reports Report picked from a card's menu.
  */
 @Composable
 fun HistoryContent(
@@ -52,6 +54,8 @@ fun HistoryContent(
     onRetry: () -> Unit = {},
     onAddClick: (HistoryEncounter) -> Unit = {},
     onProfileClick: (HistoryEncounter) -> Unit = {},
+    onBlockClick: (HistoryEncounter) -> Unit = {},
+    onReportClick: (HistoryEncounter) -> Unit = {},
 ) {
     // This screen keeps its search bar fixed, so it is inset for the bar rather than scrolling
     // under it; the list below it is the part that scrolls.
@@ -121,6 +125,8 @@ fun HistoryContent(
                                 encounter = encounter,
                                 onAddClick = { onAddClick(encounter) },
                                 onProfileClick = { onProfileClick(encounter) },
+                                onBlockClick = { onBlockClick(encounter) },
+                                onReportClick = { onReportClick(encounter) },
                             )
                         }
                     }

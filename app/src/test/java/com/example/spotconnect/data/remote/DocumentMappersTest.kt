@@ -182,6 +182,25 @@ class DocumentMappersTest {
         assertNull(BlockDocument.fromDocument(mapOf("blockerId" to "uid-1", "createdAt" to 7)))
     }
 
+    // reports
+
+    @Test
+    fun reportSurvivesARoundTrip() {
+        val report = Report(reporterId = "uid-1", reportedId = "uid-2", reason = ReportReason.HARASSMENT, createdAt = 7)
+
+        val document = ReportDocument.toDocument(report)
+
+        assertEquals("HARASSMENT", document["reason"])
+        assertEquals(report, ReportDocument.fromDocument(document))
+    }
+
+    @Test
+    fun reportWithAnUnknownReasonIsUnreadable() {
+        val document = ReportDocument.toDocument(Report("uid-1", "uid-2", ReportReason.SPAM, 7)) + ("reason" to "BORING")
+
+        assertNull(ReportDocument.fromDocument(document))
+    }
+
     // tokens
 
     @Test

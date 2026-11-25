@@ -32,5 +32,7 @@ Android may clear this cache. Images over 5 MB are not downloaded in full.
 Log Out signs out of Firebase Authentication and clears the signed-in navigation
 history before returning to Login. Cached records and pending writes are preserved
 for the next sign-in; the shared sync is scoped to the signed-in account.
-Blocked-user navigation and account deletion remain placeholder actions.
+Blocked users opens a sheet listing everyone the user blocked, with Unblock
+(`ui/safety/BlockedUsersList.kt`, driven by `BlockReportViewModel`). Account
+deletion remains a placeholder action.
 Unit tests use a fake data source and do not verify a live Firebase project.
