@@ -5,7 +5,7 @@ const {
   assertFails,
   assertSucceeds,
 } = require('@firebase/rules-unit-testing');
-const { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc } = require('firebase/firestore');
+const { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp } = require('firebase/firestore');
 
 const RULES = fs.readFileSync(path.resolve(__dirname, '..', 'firestore.rules'), 'utf8');
 
@@ -250,6 +250,11 @@ describe('reports', () => {
 
   test('a user can report someone else', async () => {
     await assertSucceeds(setDoc(doc(asUser(ALICE), 'reports', 'r1'), report));
+  });
+
+  // Exactly what ReportRemoteSource writes, including the updatedAt the server fills in.
+  test('the report the app writes is accepted, server timestamp included', async () => {
+    await assertSucceeds(setDoc(doc(asUser(ALICE), 'reports', 'r1'), { ...report, updatedAt: serverTimestamp() }));
   });
 
   test('a user cannot file a report in someone else\'s name', async () => {
