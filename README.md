@@ -15,7 +15,7 @@ These connections could be done while running, working out, or going out, for ex
 |---|---|---|
 | Unit tests, `app/src/test/` (143) | The Home, History, Profile, profile connection, Social, and block and report ViewModels, the BLE discovery lifecycle and advert format, the Firestore mappers, routing, and the data rules below | `./gradlew :app:testDebugUnitTest` (also run by CI) |
 | Compose UI tests, `app/src/androidTest/` (33) | Home, the History list (search, filters, Add, the Block / Report menu), the profile editor, Social, and the block and report dialogs | `./gradlew :app:connectedDebugAndroidTest` with a phone or emulator connected |
-| Security rules, `firestore-tests/` (43) | Who may read and write each Firestore collection | `cd firestore-tests && npm install && npm test` (see [docs/firestore-schema.md](docs/firestore-schema.md#testing-the-rules)) |
+| Security rules, `firestore-tests/` (44) | Who may read and write each Firestore collection | `cd firestore-tests && npm install && npm test` (see [docs/firestore-schema.md](docs/firestore-schema.md#testing-the-rules)) |
 
 How the rules in section A.2 of the design document are covered:
 
