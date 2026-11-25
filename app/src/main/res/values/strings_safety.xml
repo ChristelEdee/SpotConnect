@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="safety_block">Block</string>
+    <string name="safety_report">Report</string>
+    <string name="safety_cancel">Cancel</string>
+    <string name="safety_more_options">More options for %1$s</string>
+
+    <string name="safety_block_title">Block %1$s?</string>
+    <string name="safety_block_body">You won\'t see each other in History, SpotConnect stops recording when you cross paths, and any connection or request between you is removed. You can unblock them from your profile.</string>
+
+    <string name="safety_report_title">Report %1$s</string>
+    <string name="safety_report_body">Why are you reporting them? The SpotConnect team reviews every report.</string>
+    <string name="safety_report_reason_spam">Spam or fake account</string>
+    <string name="safety_report_reason_harassment">Harassment or bullying</string>
+    <string name="safety_report_reason_inappropriate">Inappropriate name, photo or bio</string>
+    <string name="safety_report_reason_other">Something else</string>
+    <string name="safety_report_also_block">Also block %1$s</string>
+    <string name="safety_report_send">Send report</string>
+
+    <string name="safety_blocked_title">Blocked users</string>
+    <string name="safety_blocked_body">People you block can\'t be detected by your phone, and you won\'t appear in theirs.</string>
+    <string name="safety_blocked_empty">You haven\'t blocked anyone.</string>
+    <string name="safety_unblock">Unblock</string>
+    <string name="safety_unknown_name">Someone</string>
+</resources>

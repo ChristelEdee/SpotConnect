@@ -10,7 +10,8 @@ parts that do not care. The routing and shared layout around it are described in
 |---|---|---|---|
 | Entry point | `ui/history/HistoryScreen.kt` | no, apart from the ViewModel it creates | a repository or navigation callback changes |
 | Content | `ui/history/HistoryContent.kt` | no | the layout changes |
-| Row | `ui/history/EncounterCard.kt` | no | a card's look or its Add action changes |
+| Row | `ui/history/EncounterCard.kt` | no | a card's look, its Add action or its Block / Report menu changes |
+| Block and report | `ui/safety/` and `ui/viewmodels/BlockReportViewModel.kt` | the ViewModel does | the dialogs or the blocked users list change |
 | Search | `ui/history/HistorySearchBar.kt` | no | the search field changes |
 | State and work | `ui/viewmodels/HistoryScreenViewModel.kt` | yes | the data, the filtering or the headings change |
 | Data access | `data/local/HistoryDataSource.kt` | no | the queries behind the list change |
@@ -18,10 +19,10 @@ parts that do not care. The routing and shared layout around it are described in
 
 ```
 MainActivity's graph
-└── HistoryScreen()                     stateful: builds the ViewModel, forwards taps
+└── HistoryScreen()                     stateful: builds the ViewModels, forwards taps, shows the block/report dialogs
     └── HistoryContent(state, …)        stateless: search bar, empty state, grouped LazyColumn
         ├── HistorySearchBar(…)         reusable, stateless
-        └── EncounterCard(…)            stateless; uses the shared DefaultAvatar, AddSpotButton is private to it
+        └── EncounterCard(…)            stateless; AddSpotButton is private to it, the ⋮ menu is SafetyMenuButton
 ```
 
 The ViewModel lives in `ui/viewmodels`, next to the auth and profile ViewModels, so every screen's

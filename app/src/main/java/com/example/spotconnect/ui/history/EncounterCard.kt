@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
 import com.example.spotconnect.ui.profile.ProfilePhoto
+import com.example.spotconnect.ui.safety.SafetyMenuButton
 import com.example.spotconnect.ui.viewmodels.ProfileDetails
 
 /**
@@ -39,6 +40,8 @@ import com.example.spotconnect.ui.viewmodels.ProfileDetails
  *
  * @param encounter who was met and whether they are a friend already.
  * @param onAddClick runs when the Add action is pressed; an existing friend's card ignores taps.
+ * @param onBlockClick runs when Block is picked from the card's menu.
+ * @param onReportClick runs when Report is picked from the card's menu.
  */
 @Composable
 fun EncounterCard(
@@ -46,6 +49,8 @@ fun EncounterCard(
     onAddClick: () -> Unit,
     modifier: Modifier = Modifier,
     onProfileClick: () -> Unit = {},
+    onBlockClick: () -> Unit = {},
+    onReportClick: () -> Unit = {},
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -78,6 +83,10 @@ fun EncounterCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            // An encounter whose person is unknown has nobody to block or report.
+            if (encounter.otherUserId.isNotBlank()) {
+                SafetyMenuButton(name = encounter.displayName, onBlock = onBlockClick, onReport = onReportClick)
+            }
             AddSpotButton(isFriend = encounter.isFriend, onClick = onAddClick)
         }
     }

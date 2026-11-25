@@ -21,6 +21,7 @@ import com.example.spotconnect.data.remote.BlockRemoteSource
 import com.example.spotconnect.data.remote.BluetoothTokenRemoteSource
 import com.example.spotconnect.data.remote.EncounterRemoteSource
 import com.example.spotconnect.data.remote.FriendshipRemoteSource
+import com.example.spotconnect.data.remote.ReportRemoteSource
 import com.example.spotconnect.data.remote.UserRemoteSource
 import com.example.spotconnect.data.remote.UsernameClaimRemoteSource
 import com.example.spotconnect.data.session.FirebaseSessionProvider
@@ -63,6 +64,8 @@ class SpotConnectApp :
     val remoteBlocks: BlockRemoteSource by lazy { BlockRemoteSource(firestore) }
 
     val remoteTokens: BluetoothTokenRemoteSource by lazy { BluetoothTokenRemoteSource(firestore) }
+
+    override val reports: ReportRemoteSource by lazy { ReportRemoteSource(firestore) }
 
     val remoteUsernameClaims: UsernameClaimRemoteSource by lazy { UsernameClaimRemoteSource(firestore) }
 
