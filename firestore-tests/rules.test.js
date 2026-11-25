@@ -5,7 +5,7 @@ const {
   assertFails,
   assertSucceeds,
 } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, updateDoc, deleteDoc } = require('firebase/firestore');
+const { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc } = require('firebase/firestore');
 
 const RULES = fs.readFileSync(path.resolve(__dirname, '..', 'firestore.rules'), 'utf8');
 
@@ -71,6 +71,11 @@ describe('profiles', () => {
     await assertSucceeds(getDoc(doc(asUser(ALICE), 'users', BOB)));
   });
 
+  test('nobody can list every profile', async () => {
+    await seedProfile(BOB, 'bob');
+    await assertFails(getDocs(collection(asUser(ALICE), 'users')));
+  });
+
   test('a signed-out user cannot read a profile', async () => {
     await seedProfile(BOB, 'bob');
     await assertFails(getDoc(doc(asGuest(), 'users', BOB)));
@@ -97,6 +102,37 @@ describe('encounters', () => {
       await setDoc(doc(context.firestore(), 'users', BOB, 'encounters', '1'), encounter(BOB));
     });
     await assertFails(getDoc(doc(asUser(ALICE), 'users', BOB, 'encounters', '1')));
+  });
+
+  // Deleting an encounter only removes it from the user's own history (section A.2).
+  test('a user can delete their own copy of an encounter', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'users', ALICE, 'encounters', '1'), encounter(ALICE));
+    });
+    await assertSucceeds(deleteDoc(doc(asUser(ALICE), 'users', ALICE, 'encounters', '1')));
+  });
+
+  test('a user cannot delete the other person\'s copy', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'users', BOB, 'encounters', '1'), encounter(BOB));
+    });
+    await assertFails(deleteDoc(doc(asUser(ALICE), 'users', BOB, 'encounters', '1')));
+  });
+});
+
+describe('daily activity', () => {
+  const day = { userId: ALICE, date: '2026-11-25', steps: 8150, activeMinutes: 40, peopleMet: 3 };
+
+  test('a user can save their own day', async () => {
+    await assertSucceeds(setDoc(doc(asUser(ALICE), 'users', ALICE, 'dailyActivity', '2026-11-25'), day));
+  });
+
+  test('nobody else can read or write it', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'users', ALICE, 'dailyActivity', '2026-11-25'), day);
+    });
+    await assertFails(getDoc(doc(asUser(BOB), 'users', ALICE, 'dailyActivity', '2026-11-25')));
+    await assertFails(setDoc(doc(asUser(BOB), 'users', ALICE, 'dailyActivity', '2026-11-25'), day));
   });
 });
 
@@ -127,6 +163,44 @@ describe('friendships', () => {
     await assertFails(
       updateDoc(doc(asUser(ALICE), 'friendships', `${ALICE}_${BOB}`), { status: 'ACCEPTED' }),
     );
+  });
+
+  test('a request cannot be created as already accepted', async () => {
+    await assertFails(
+      setDoc(doc(asUser(ALICE), 'friendships', `${ALICE}_${BOB}`), { ...request, status: 'ACCEPTED' }),
+    );
+  });
+
+  test('a user cannot send a request to themselves', async () => {
+    await assertFails(
+      setDoc(doc(asUser(ALICE), 'friendships', `${ALICE}_${ALICE}`), { ...request, receiverId: ALICE }),
+    );
+  });
+
+  test('the receiver can decline the request', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'friendships', `${ALICE}_${BOB}`), request);
+    });
+    await assertSucceeds(
+      updateDoc(doc(asUser(BOB), 'friendships', `${ALICE}_${BOB}`), { status: 'DECLINED' }),
+    );
+  });
+
+  test('either friend can end the friendship', async () => {
+    const friends = { ...request, status: 'ACCEPTED' };
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'friendships', `${ALICE}_${BOB}`), friends);
+      await setDoc(doc(context.firestore(), 'friendships', `${BOB}_carol`), { ...friends, requesterId: BOB, receiverId: 'carol' });
+    });
+    await assertSucceeds(deleteDoc(doc(asUser(BOB), 'friendships', `${ALICE}_${BOB}`)));
+    await assertSucceeds(deleteDoc(doc(asUser(BOB), 'friendships', `${BOB}_carol`)));
+  });
+
+  test('someone outside the friendship cannot end it', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'friendships', `${ALICE}_${BOB}`), request);
+    });
+    await assertFails(deleteDoc(doc(asUser('carol'), 'friendships', `${ALICE}_${BOB}`)));
   });
 
   test('someone outside the friendship cannot read it', async () => {
