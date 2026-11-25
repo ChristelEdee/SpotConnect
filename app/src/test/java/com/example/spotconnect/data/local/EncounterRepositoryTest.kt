@@ -95,6 +95,37 @@ class EncounterRepositoryTest {
             assertTrue(repository.saveEncounter(met("c", time = START)))
         }
 
+    @Test
+    fun deletingAnEncounterOnlyRemovesTheOwnersCopy() =
+        runTest {
+            val mine = met("b", time = START)
+            val theirs = met("a", time = START, owner = "b")
+            encounterDao.rows += listOf(mine, theirs)
+
+            repository.deleteEncounter(mine.encounterId, ownerId = "a")
+            // Someone else's copy can't be deleted from this account, even by id.
+            repository.deleteEncounter(theirs.encounterId, ownerId = "a")
+
+            assertEquals(listOf(theirs), encounterDao.rows)
+            // Every queued cloud delete is under the owner's own path, users/a/encounters, so the
+            // other person's copy is never touched there either.
+            assertTrue(pendingWrites.rows.all { it.userId == "a" && it.operation == PendingOperation.DELETE })
+            assertTrue(pendingWrites.rows.any { it.documentId == mine.encounterId })
+        }
+
+    @Test
+    fun removingEveryEncounterWithSomeoneQueuesEachDelete() =
+        runTest {
+            repository.saveEncounter(met("b", time = START))
+            repository.saveEncounter(met("b", time = START + 31 * MINUTE))
+            repository.saveEncounter(met("c", time = START))
+
+            repository.deleteAllEncountersWith(ownerId = "a", otherUserId = "b")
+
+            assertEquals(listOf("c"), encounterDao.rows.map { it.otherUserId })
+            assertEquals(2, pendingWrites.rows.count { it.operation == PendingOperation.DELETE })
+        }
+
     @Test(expected = IllegalArgumentException::class)
     fun aUserCannotMeetThemselves() =
         runTest {

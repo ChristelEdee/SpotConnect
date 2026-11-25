@@ -80,6 +80,22 @@ Who may do what (enforced in `firestore.rules`, covered by `firestore-tests/`):
 | `usernames` | one document by id | create only, for yourself; delete only by the owner |
 | `reports` | nobody | create only, as yourself, about someone else, with a known reason; never updated or deleted |
 
+## Testing the rules
+
+The rules have their own suite in `firestore-tests/`, which runs against the local Firestore
+emulator, never the real project. It needs Node.js and Java 11 or newer (the emulator is a Java
+program); the first run downloads the emulator.
+
+```bash
+cd firestore-tests
+npm install
+npm test
+```
+
+`npm test` starts the emulator, runs every test in `rules.test.js` against `firestore.rules`, and
+stops it again. Rules changes still have to be deployed by hand with
+`firebase deploy --only firestore:rules`.
+
 ## Indexes
 
 `firestore.indexes.json` declares:
