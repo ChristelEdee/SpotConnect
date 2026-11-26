@@ -41,7 +41,6 @@ import com.example.spotconnect.ui.viewmodels.SafetyTarget
  * The top bar and the bottom navigation are part of the shared layout around the screen, so they are
  * not drawn here.
  *
- * @param onAddClick what to do when a card's Add button is pressed; nothing is wired up yet.
  * @param viewModel the list and the search text behind the screen.
  * @param safety the block and report dialogs and their results.
  */
@@ -49,7 +48,6 @@ import com.example.spotconnect.ui.viewmodels.SafetyTarget
 @OptIn(ExperimentalMaterial3Api::class)
 fun HistoryScreen(
     modifier: Modifier = Modifier,
-    onAddClick: (HistoryEncounter) -> Unit = {},
     viewModel: HistoryViewModel = historyViewModel(),
     safety: BlockReportViewModel = blockReportViewModel(),
 ) {
@@ -78,7 +76,7 @@ fun HistoryScreen(
             onQueryChange = viewModel::setQuery,
             onFilterChange = viewModel::setFilter,
             onRetry = viewModel::retry,
-            onAddClick = onAddClick,
+            onAddClick = viewModel::sendRequest,
             onProfileClick = viewModel::openProfile,
             onBlockClick = { safety.askToBlock(it.toSafetyTarget()) },
             onReportClick = { safety.askToReport(it.toSafetyTarget()) },

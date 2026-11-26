@@ -48,6 +48,8 @@ fun EncounterCard(
     encounter: HistoryEncounter,
     onAddClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isSending: Boolean = false,
+    pendingOverride: Boolean = false,
     onProfileClick: () -> Unit = {},
     onBlockClick: () -> Unit = {},
     onReportClick: () -> Unit = {},
@@ -87,7 +89,13 @@ fun EncounterCard(
             if (encounter.otherUserId.isNotBlank()) {
                 SafetyMenuButton(name = encounter.displayName, onBlock = onBlockClick, onReport = onReportClick)
             }
-            AddSpotButton(isFriend = encounter.isFriend, onClick = onAddClick)
+            AddSpotButton(
+                isFriend = encounter.isFriend,
+                isPending = encounter.isPending || pendingOverride,
+                isSending = isSending,
+                enabled = encounter.otherUserId.isNotBlank(),
+                onClick = onAddClick,
+            )
         }
     }
 }
@@ -101,6 +109,9 @@ fun EncounterCard(
 @Composable
 private fun AddSpotButton(
     isFriend: Boolean,
+    isPending: Boolean,
+    isSending: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -113,11 +124,19 @@ private fun AddSpotButton(
                 .fillMaxHeight()
                 .width(96.dp)
                 .background(containerColor)
-                .clickable(enabled = !isFriend, role = Role.Button, onClick = onClick),
+                .clickable(enabled = enabled && !isFriend && !isPending && !isSending, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = stringResource(if (isFriend) R.string.history_added else R.string.history_add),
+            text =
+                stringResource(
+                    when {
+                        isFriend -> R.string.history_added
+                        isPending -> R.string.history_pending
+                        isSending -> R.string.profile_connection_sending
+                        else -> R.string.history_add
+                    },
+                ),
             color = contentColor,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,

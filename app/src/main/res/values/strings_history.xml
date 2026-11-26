@@ -3,7 +3,8 @@
     <string name="history_search_placeholder">Search for spots</string>
     <string name="history_you_met">You met %1$s!</string>
     <string name="history_add">Add?</string>
-    <string name="history_added">Added</string>
+    <string name="history_added">Friends</string>
+    <string name="history_pending">Pending</string>
     <string name="history_empty">No encounters to show</string>
     <string name="history_no_matches">No encounters match your search or filter</string>
     <string name="history_filter_all">All</string>
@@ -15,7 +16,8 @@
     <string name="profile_connection_connect">Connect</string>
     <string name="profile_connection_loading">Checking connection…</string>
     <string name="profile_connection_sending">Sending…</string>
-    <string name="profile_connection_connected">Connected</string>
-    <string name="profile_connection_sent">Request sent</string>
-    <string name="profile_connection_received">Request received</string>
+    <string name="profile_connection_connected">Friends</string>
+    <string name="profile_connection_sent">Pending</string>
+    <string name="profile_connection_received">Pending</string>
+    <string name="profile_connection_received_help">You received a request. Open Social → Requests to accept or decline it.</string>
 </resources>

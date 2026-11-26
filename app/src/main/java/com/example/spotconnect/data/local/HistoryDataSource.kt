@@ -30,6 +30,7 @@ data class EncounterSummary(
     val isFriend: Boolean,
     val otherUserId: String = "",
     val profile: User? = null,
+    val isPending: Boolean = false,
 )
 
 /**
@@ -47,6 +48,11 @@ interface HistoryDataSource {
      * people from each other.
      */
     fun watchEncounters(userId: String): Flow<List<EncounterSummary>>
+
+    suspend fun sendRequest(
+        userId: String,
+        otherUserId: String,
+    ): FriendRequestResult
 }
 
 /**
@@ -58,6 +64,11 @@ interface HistoryDataSource {
 class RoomHistoryDataSource(
     private val app: AppServices,
 ) : HistoryDataSource {
+    override suspend fun sendRequest(
+        userId: String,
+        otherUserId: String,
+    ) = app.friendships.sendFriendRequest(userId, otherUserId)
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun watchEncounters(userId: String): Flow<List<EncounterSummary>> =
         app.encounters
@@ -67,10 +78,13 @@ class RoomHistoryDataSource(
                 combine(
                     app.users.watchUsers(otherUserIds),
                     app.friendships.watchFriends(userId),
-                ) { profiles, friendships ->
+                    app.friendships.watchIncomingRequests(userId),
+                    app.friendships.watchOutgoingRequests(userId),
+                ) { profiles, friendships, incoming, outgoing ->
                     val names = profiles.associate { it.userId to it.displayName }
                     val usersById = profiles.associateBy { it.userId }
                     val friends = friendIds(friendships, userId)
+                    val pending = (incoming.map { it.requesterId } + outgoing.map { it.receiverId }).toSet()
                     encounters.map { encounter ->
                         EncounterSummary(
                             id = encounter.encounterId,
@@ -79,6 +93,7 @@ class RoomHistoryDataSource(
                             isFriend = encounter.otherUserId in friends,
                             otherUserId = encounter.otherUserId,
                             profile = usersById[encounter.otherUserId],
+                            isPending = encounter.otherUserId in pending,
                         )
                     }
                 }

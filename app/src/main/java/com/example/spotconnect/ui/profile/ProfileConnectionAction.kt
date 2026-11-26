@@ -44,6 +44,9 @@ fun ProfileConnectionAction(
             ),
         )
     }
+    if (state.status == ConnectionStatus.RECEIVED) {
+        Text(stringResource(R.string.profile_connection_received_help))
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = onBlock) {
             Text(stringResource(R.string.safety_block), color = MaterialTheme.colorScheme.error)

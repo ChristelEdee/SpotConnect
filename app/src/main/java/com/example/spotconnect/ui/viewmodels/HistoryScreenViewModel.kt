@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.spotconnect.data.local.EncounterSummary
+import com.example.spotconnect.data.local.FriendRequestResult
 import com.example.spotconnect.data.local.HistoryDataSource
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.ui.history.HistoryEncounter
@@ -13,6 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -50,6 +52,9 @@ data class HistoryUiState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val totalEncounters: Int = 0,
+    val sending: Set<String> = emptySet(),
+    val pendingSent: Set<String> = emptySet(),
+    val requestError: String? = null,
 ) {
     /** True when there is nothing to draw, whether the user has no history or the search missed. */
     val isEmpty: Boolean
@@ -81,6 +86,8 @@ class HistoryViewModel(
     private val retryRequests = MutableStateFlow(0)
     private var profileRows by mutableStateOf<List<HistoryEncounter>>(emptyList())
     private var selectedUserId by mutableStateOf<String?>(null)
+    private val requestJobs = mutableMapOf<String, Job>()
+    private var generation = 0
 
     /** The selected person's latest cached profile, even when search hides their row. */
     val selectedProfile: HistoryEncounter?
@@ -100,6 +107,9 @@ class HistoryViewModel(
         viewModelScope.launch {
             var previousUserId: String? = null
             combine(session.userIdFlow, retryRequests) { userId, _ -> userId }.collectLatest { userId ->
+                generation++
+                requestJobs.values.forEach { it.cancel() }
+                requestJobs.clear()
                 if (userId != previousUserId) criteria.value = "" to HistoryFilter.ALL
                 previousUserId = userId
                 selectedUserId = null
@@ -117,9 +127,17 @@ class HistoryViewModel(
                         }.collect { (result, encounters) ->
                             val (days, count, selected) = result
                             profileRows = encounters
+                            val acknowledged = encounters.filter { it.isPending || it.isFriend }.map { it.otherUserId }.toSet()
                             if (encounters.none { it.otherUserId == selectedUserId }) selectedUserId = null
                             if (selected == criteria.value) {
-                                uiState = uiState.copy(days = days, totalEncounters = count, isLoading = false, error = null)
+                                uiState =
+                                    uiState.copy(
+                                        days = days,
+                                        totalEncounters = count,
+                                        isLoading = false,
+                                        error = null,
+                                        pendingSent = uiState.pendingSent - acknowledged,
+                                    )
                             }
                         }
                 } catch (cancelled: CancellationException) {
@@ -146,6 +164,51 @@ class HistoryViewModel(
     /** Restarts the Room observation after a read failure. */
     fun retry() {
         retryRequests.value += 1
+    }
+
+    /** Sends once per person; every encounter with that person shares the pending state. */
+    fun sendRequest(encounter: HistoryEncounter) {
+        val owner = session.currentUserId ?: return
+        val person = encounter.otherUserId
+        val current = profileRows.firstOrNull { it.otherUserId == person } ?: return
+        if (person.isBlank() ||
+            person == owner ||
+            current.isFriend ||
+            current.isPending ||
+            person in uiState.sending ||
+            person in uiState.pendingSent
+        ) {
+            return
+        }
+        val startedIn = generation
+        uiState = uiState.copy(sending = uiState.sending + person, requestError = null)
+        requestJobs[person] =
+            viewModelScope.launch {
+                try {
+                    val result = source.sendRequest(owner, person)
+                    if (startedIn != generation) return@launch
+                    when (result) {
+                        FriendRequestResult.SENT -> {
+                            val cached = profileRows.any { it.otherUserId == person && (it.isPending || it.isFriend) }
+                            uiState = uiState.copy(pendingSent = if (cached) uiState.pendingSent else uiState.pendingSent + person)
+                        }
+                        FriendRequestResult.ALREADY_EXISTS ->
+                            uiState =
+                                uiState.copy(requestError = "A friendship or request already exists.")
+                        FriendRequestResult.BLOCKED ->
+                            uiState =
+                                uiState.copy(requestError = "This connection is unavailable because of a block.")
+                        FriendRequestResult.NEVER_MET -> uiState = uiState.copy(requestError = "You can connect after meeting this person.")
+                        FriendRequestResult.CANNOT_ADD_SELF -> uiState = uiState.copy(requestError = "You cannot connect with yourself.")
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    if (startedIn == generation) uiState = uiState.copy(requestError = "Your request could not be sent. Please try again.")
+                } finally {
+                    if (startedIn == generation) uiState = uiState.copy(sending = uiState.sending - person)
+                }
+            }
     }
 }
 
@@ -198,6 +261,7 @@ private fun EncounterSummary.toHistoryEncounter() =
         isFriend = isFriend,
         otherUserId = otherUserId,
         profile = profile?.let { ProfileDetails(it.displayName, it.username, it.bio.orEmpty(), it.photoUrl) },
+        isPending = isPending,
     )
 
 private const val UNKNOWN_NAME = "Someone"

@@ -112,8 +112,6 @@ fun Router(modifier: Modifier = Modifier) {
                         )
                     }
 
-                    // History's add button is left at the screen's own default: adding a spot is not
-                    // built yet.
                     // Home brings its own ViewModel and step counter; the graph only answers the
                     // route, so the screen keeps its screen-scoped state.
                     composable<HomeRoute> { HomeScreenRoute() }

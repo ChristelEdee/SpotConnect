@@ -68,6 +68,7 @@ fun HistoryContent(
                 onQueryChange = onQueryChange,
                 modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
             )
+            state.requestError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HistoryFilter.entries.forEach { filter ->
@@ -124,6 +125,8 @@ fun HistoryContent(
                             EncounterCard(
                                 encounter = encounter,
                                 onAddClick = { onAddClick(encounter) },
+                                isSending = encounter.otherUserId in state.sending,
+                                pendingOverride = encounter.otherUserId in state.pendingSent,
                                 onProfileClick = { onProfileClick(encounter) },
                                 onBlockClick = { onBlockClick(encounter) },
                                 onReportClick = { onReportClick(encounter) },
