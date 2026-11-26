@@ -34,7 +34,8 @@ Not covered yet: the encounter alert and the Requests tab (their screens are sti
 sign-up and log-in, whose ViewModels call Firebase directly.
 
 ## Screenshots of application
-<img width="300" height="642" alt="image" src="https://github.com/user-attachments/assets/bb5fe13d-4f4c-4483-9879-6c46a12260ad" />
+<img width="391" height="710" alt="image" src="https://github.com/user-attachments/assets/4dabd959-2813-4617-ae5f-9312add30786" />
+
 
 ## Team members
 - Makan Homayoun makan.h07@gmail.com
