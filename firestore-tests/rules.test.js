@@ -5,7 +5,7 @@ const {
   assertFails,
   assertSucceeds,
 } = require('@firebase/rules-unit-testing');
-const { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp } = require('firebase/firestore');
+const { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, query, where, orderBy } = require('firebase/firestore');
 
 const RULES = fs.readFileSync(path.resolve(__dirname, '..', 'firestore.rules'), 'utf8');
 
@@ -138,6 +138,31 @@ describe('daily activity', () => {
 
 describe('friendships', () => {
   const request = { requesterId: ALICE, receiverId: BOB, status: 'PENDING', createdAt: 1700000000000 };
+
+  test('two users can send, list, and cancel a pending request', async () => {
+    const sender = asUser(ALICE);
+    const receiver = asUser(BOB);
+    const id = `${ALICE}_${BOB}`;
+    await assertSucceeds(setDoc(doc(sender, 'friendships', id), request));
+    const incoming = query(collection(receiver, 'friendships'), where('receiverId', '==', BOB),
+      where('status', '==', 'PENDING'), orderBy('createdAt', 'desc'));
+    const outgoing = query(collection(sender, 'friendships'), where('requesterId', '==', ALICE),
+      where('status', '==', 'PENDING'), orderBy('createdAt', 'desc'));
+    expect((await assertSucceeds(getDocs(incoming))).size).toBe(1);
+    expect((await assertSucceeds(getDocs(outgoing))).size).toBe(1);
+    await assertSucceeds(deleteDoc(doc(sender, 'friendships', id)));
+    expect((await assertSucceeds(getDocs(incoming))).size).toBe(0);
+  });
+
+  test('the receiver can accept using the full-document write used by the sync queue', async () => {
+    const id = `${ALICE}_${BOB}`;
+    await assertSucceeds(setDoc(doc(asUser(ALICE), 'friendships', id), request));
+    await assertSucceeds(setDoc(doc(asUser(BOB), 'friendships', id), {
+      ...request, status: 'ACCEPTED', updatedAt: serverTimestamp(),
+    }));
+    const saved = await assertSucceeds(getDoc(doc(asUser(ALICE), 'friendships', id)));
+    expect(saved.data().status).toBe('ACCEPTED');
+  });
 
   test('the requester can create a pending request', async () => {
     await assertSucceeds(setDoc(doc(asUser(ALICE), 'friendships', `${ALICE}_${BOB}`), request));

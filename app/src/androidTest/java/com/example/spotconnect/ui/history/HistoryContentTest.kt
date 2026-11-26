@@ -65,10 +65,19 @@ class HistoryContentTest {
         show()
 
         assertEquals(2, rule.onAllNodesWithText("Add?").fetchSemanticsNodes().size)
-        rule.onNodeWithText("Added").assertIsNotEnabled()
+        rule.onNodeWithText("Friends").assertIsNotEnabled()
 
         rule.onAllNodesWithText("Add?")[0].performClick()
         assertEquals(listOf("add:John"), events)
+    }
+
+    @Test
+    fun pendingRequestsCannotBeSentAgain() {
+        val pending = encounters.map { if (it.otherUserId == "u1") it.copy(isPending = true) else it }
+        show(HistoryUiState(days = groupByDay(pending)))
+        rule.onNodeWithText("Pending").assertIsNotEnabled()
+        rule.onNodeWithText("Friends").assertIsNotEnabled()
+        assertEquals(1, rule.onAllNodesWithText("Add?").fetchSemanticsNodes().size)
     }
 
     @Test
