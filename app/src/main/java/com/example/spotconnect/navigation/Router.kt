@@ -21,6 +21,7 @@ import com.example.spotconnect.ui.login.LogInScreen
 import com.example.spotconnect.ui.login.SignUpScreen
 import com.example.spotconnect.ui.profile.ProfileScreen
 import com.example.spotconnect.ui.social.SocialScreen
+import com.example.spotconnect.ui.social.rememberFriendRequestsViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.example.spotconnect.ui.home.HomeRoute as HomeScreenRoute
@@ -51,6 +52,7 @@ import com.example.spotconnect.ui.home.HomeRoute as HomeScreenRoute
  */
 @Composable
 fun Router(modifier: Modifier = Modifier) {
+    val requestsViewModel = rememberFriendRequestsViewModel()
     val navController = rememberNavController()
     val navigator = rememberNavigator(navController)
     val section = sectionFor(navigator.currentDestination())
@@ -89,6 +91,7 @@ fun Router(modifier: Modifier = Modifier) {
             MainLayout(
                 showsTopBar = chrome.showsTopBar,
                 showsBottomBar = chrome.showsBottomBar,
+                incomingRequests = requestsViewModel.uiState.incomingCount,
             ) {
                 NavHost(
                     navController = navController,
@@ -114,7 +117,7 @@ fun Router(modifier: Modifier = Modifier) {
                     // Home brings its own ViewModel and step counter; the graph only answers the
                     // route, so the screen keeps its screen-scoped state.
                     composable<HomeRoute> { HomeScreenRoute() }
-                    composable<SocialRoute> { SocialScreen() }
+                    composable<SocialRoute> { SocialScreen(requestsViewModel = requestsViewModel) }
                     composable<HistoryRoute> { HistoryScreen() }
 
                     // Logging out from the profile shares the sign-out above, so the button and a
