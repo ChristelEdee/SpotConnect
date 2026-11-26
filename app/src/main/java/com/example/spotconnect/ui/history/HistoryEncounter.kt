@@ -23,4 +23,5 @@ data class HistoryEncounter(
     val isFriend: Boolean,
     val otherUserId: String = "",
     val profile: ProfileDetails? = null,
+    val isPending: Boolean = false,
 )

@@ -2,11 +2,13 @@ package com.example.spotconnect.ui.history
 
 import androidx.lifecycle.ViewModelStore
 import com.example.spotconnect.data.local.EncounterSummary
+import com.example.spotconnect.data.local.FriendRequestResult
 import com.example.spotconnect.data.local.HistoryDataSource
 import com.example.spotconnect.data.local.User
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.ui.viewmodels.HistoryFilter
 import com.example.spotconnect.ui.viewmodels.HistoryViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -237,6 +239,96 @@ class HistoryViewModelTest {
             assertNull(vm.selectedProfile)
         }
 
+    @Test
+    fun sendingFromHistoryShowsPendingAndIgnoresDuplicateTaps() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+            val row =
+                vm.uiState.days
+                    .first()
+                    .encounters
+                    .first()
+            source.sendGate = CompletableDeferred()
+            vm.sendRequest(row)
+            vm.sendRequest(row)
+            advanceUntilIdle()
+            assertEquals(1, source.sent)
+            assertTrue("john" in vm.uiState.sending)
+            source.sendGate!!.complete(Unit)
+            advanceUntilIdle()
+            assertTrue(
+                vm.uiState.days
+                    .first()
+                    .encounters
+                    .first()
+                    .isPending,
+            )
+            assertTrue(vm.uiState.sending.isEmpty())
+            vm.sendRequest(row)
+            advanceUntilIdle()
+            assertEquals(1, source.sent)
+        }
+
+    @Test
+    fun cancelOrAcceptUpdatesHistoryWithoutLeavingScreen() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+            vm.sendRequest(
+                vm.uiState.days
+                    .first()
+                    .encounters
+                    .first(),
+            )
+            advanceUntilIdle()
+            source.rows.value = source.rows.value.map { it.copy(isPending = false) }
+            advanceUntilIdle()
+            assertEquals(
+                false,
+                vm.uiState.days
+                    .first()
+                    .encounters
+                    .first()
+                    .isPending,
+            )
+            assertTrue(vm.uiState.pendingSent.isEmpty())
+            source.rows.value = source.rows.value.map { if (it.otherUserId == "john") it.copy(isFriend = true) else it }
+            advanceUntilIdle()
+            assertTrue(
+                vm.uiState.days
+                    .first()
+                    .encounters
+                    .first()
+                    .isFriend,
+            )
+        }
+
+    @Test
+    fun blockedSendShowsErrorAndExistingFriendsCannotBeRequestedAgain() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+            vm.sendRequest(
+                vm.uiState.days
+                    .first()
+                    .encounters[1],
+            )
+            advanceUntilIdle()
+            assertEquals(0, source.sent)
+            source.sendResult = FriendRequestResult.BLOCKED
+            vm.sendRequest(
+                vm.uiState.days
+                    .first()
+                    .encounters
+                    .first(),
+            )
+            advanceUntilIdle()
+            assertTrue(vm.uiState.requestError != null)
+            assertTrue(vm.uiState.sending.isEmpty())
+            assertTrue(vm.uiState.pendingSent.isEmpty())
+        }
+
     private class FakeSession : SessionProvider {
         val ids = MutableStateFlow<String?>("u1")
         override val currentUserId get() = ids.value
@@ -244,6 +336,9 @@ class HistoryViewModelTest {
     }
 
     private class FakeSource : HistoryDataSource {
+        var sent = 0
+        var sendGate: CompletableDeferred<Unit>? = null
+        var sendResult = FriendRequestResult.SENT
         var reads = 0
         var fails = false
         val rows =
@@ -266,6 +361,18 @@ class HistoryViewModelTest {
             reads++
             check(!fails)
             return rows
+        }
+
+        override suspend fun sendRequest(
+            userId: String,
+            otherUserId: String,
+        ): FriendRequestResult {
+            sent++
+            sendGate?.await()
+            if (sendResult == FriendRequestResult.SENT) {
+                rows.value = rows.value.map { if (it.otherUserId == otherUserId) it.copy(isPending = true) else it }
+            }
+            return sendResult
         }
 
         private companion object {
