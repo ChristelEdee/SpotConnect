@@ -11,6 +11,7 @@ import com.example.spotconnect.data.remote.ReportRemoteSource
 import com.example.spotconnect.data.remote.UserRemoteSource
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.data.sync.DataSyncer
+import com.example.spotconnect.alerts.EncounterAlerts
 
 /**
  * The app-wide objects a screen may ask for.
@@ -55,4 +56,7 @@ interface AppServices {
 
     /** The sync that fills the Room cache from the cloud and drains queued writes. */
     val sync: DataSyncer
+
+    /** The newest person met, and the profile the encounter notification asked to open. */
+    val encounterAlerts: EncounterAlerts
 }

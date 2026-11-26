@@ -29,7 +29,6 @@ interface EncounterNotifier {
     fun notify(alert: EncounterAlert, displayName: String?)
     fun cancel(otherUserId: String)
     fun cancelAll()
-    val encounterAlerts: EncounterAlerts
 }
 
 class EncounterAlerts(
