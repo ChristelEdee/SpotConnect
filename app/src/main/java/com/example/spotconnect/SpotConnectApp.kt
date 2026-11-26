@@ -34,6 +34,9 @@ import com.google.firebase.Firebase
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.flow.map
+import com.example.spotconnect.alerts.EncounterAlert
+import com.example.spotconnect.alerts.EncounterAlerts
+import com.example.spotconnect.alerts.EncounterNotifier
 
 class SpotConnectApp :
     Application(),
@@ -130,6 +133,26 @@ class SpotConnectApp :
         BleTokenAdvertiser(this) { message -> Log.w(TAG, message) }
     }
 
+    override val encounterAlerts: EncounterAlerts by lazy {
+        EncounterAlerts(
+            session = session,
+            notifier =
+                object : EncounterNotifier {
+                    override fun notify(alert: EncounterAlert, displayName: String?) {
+                        Log.i(TAG, "ALERT: met ${displayName ?: alert.otherUserId}")
+                    }
+
+                    override fun cancel(otherUserId: String) {}
+
+                    override fun cancelAll() {}
+                },
+            displayNameOf = { userId ->
+                users.getProfile(userId)?.displayName
+                    ?: remoteUsers.getUser(userId)?.also { cache.cacheProfile(it) }?.displayName
+            },
+        ).also { it.start() }
+    }
+
     private val tokenScanner: BleTokenScanner by lazy {
         BleTokenScanner(this, log = { message -> Log.w(TAG, message) })
     }
@@ -144,7 +167,11 @@ class SpotConnectApp :
             rotateToken = { userId -> tokens.rotateToken(userId) },
             deleteTokens = { userId -> tokens.deleteTokensForUser(userId) },
             resolveToken = { token -> remoteTokens.userIdForToken(token) },
-            saveEncounter = { encounter -> encounters.saveEncounter(encounter) },
+            saveEncounter = { encounter ->
+                encounters.saveEncounter(encounter).also { saved ->
+                    if (saved) encounterAlerts.onEncounterSaved(encounter)
+                }
+            },
             // Sightings that could not be resolved yet are kept in Room, so going offline loses none.
             pendingSightings = db.pendingSightingDao(),
             permissionsGranted = { BlePermissions.missing(this).isEmpty() },
