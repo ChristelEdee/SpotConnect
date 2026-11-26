@@ -3,6 +3,7 @@ package com.example.spotconnect
 import android.app.Application
 import android.util.Log
 import androidx.room.Room
+import com.example.spotconnect.alerts.AndroidEncounterNotifier
 import com.example.spotconnect.ble.BleDiscovery
 import com.example.spotconnect.ble.BlePermissions
 import com.example.spotconnect.ble.BleTokenAdvertiser
@@ -34,9 +35,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.flow.map
-import com.example.spotconnect.alerts.EncounterAlert
 import com.example.spotconnect.alerts.EncounterAlerts
-import com.example.spotconnect.alerts.EncounterNotifier
 
 class SpotConnectApp :
     Application(),
@@ -136,16 +135,7 @@ class SpotConnectApp :
     override val encounterAlerts: EncounterAlerts by lazy {
         EncounterAlerts(
             session = session,
-            notifier =
-                object : EncounterNotifier {
-                    override fun notify(alert: EncounterAlert, displayName: String?) {
-                        Log.i(TAG, "ALERT: met ${displayName ?: alert.otherUserId}")
-                    }
-
-                    override fun cancel(otherUserId: String) {}
-
-                    override fun cancelAll() {}
-                },
+            notifier = AndroidEncounterNotifier(this),
             displayNameOf = { userId ->
                 users.getProfile(userId)?.displayName
                     ?: remoteUsers.getUser(userId)?.also { cache.cacheProfile(it) }?.displayName

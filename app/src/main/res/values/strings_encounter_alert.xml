@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="encounter_alert_channel_name">People you meet</string>
+    <string name="encounter_alert_channel_description">Tells you when you cross paths with another SpotConnect user.</string>
+    <string name="encounter_alert_title">You crossed paths with %1$s</string>
+    <string name="encounter_alert_text">Tap to see their profile.</string>
+    <string name="encounter_alert_someone">another Spot</string>
+</resources>
