@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -52,6 +54,7 @@ data class NavBarItemSpec(
     @param:DrawableRes val iconRes: Int,
     val matcher: (NavDestination?) -> Boolean,
     val onSelect: () -> Unit,
+    val badgeCount: Int = 0,
 )
 
 /**
@@ -66,7 +69,10 @@ data class NavBarItemSpec(
  * already selected does nothing, which avoids rebuilding the screen the user is looking at.
  */
 @Composable
-fun AppBottomBar(modifier: Modifier = Modifier) {
+fun AppBottomBar(
+    modifier: Modifier = Modifier,
+    incomingRequests: Int = 0,
+) {
     val navigator = LocalNavigator.current
     val currentDestination = navigator.currentDestination()
 
@@ -83,6 +89,7 @@ fun AppBottomBar(modifier: Modifier = Modifier) {
                 iconRes = R.drawable.ic_people,
                 matcher = { destination -> destination?.hasRoute<SocialRoute>() == true },
                 onSelect = { navigator.selectTab(SocialRoute) },
+                badgeCount = incomingRequests,
             ),
             NavBarItemSpec(
                 label = "History",
@@ -146,12 +153,16 @@ private fun BottomBarItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Icon(
-            painter = painterResource(item.iconRes),
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = contentColor,
-        )
+        BadgedBox(badge = {
+            if (item.badgeCount > 0) Badge { Text(if (item.badgeCount > 99) "99+" else item.badgeCount.toString()) }
+        }) {
+            Icon(
+                painter = painterResource(item.iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = contentColor,
+            )
+        }
         Text(
             text = item.label,
             color = contentColor,

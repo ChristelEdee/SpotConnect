@@ -51,6 +51,7 @@ fun MainLayout(
     modifier: Modifier = Modifier,
     showsTopBar: Boolean = true,
     showsBottomBar: Boolean = true,
+    incomingRequests: Int = 0,
     content: @Composable () -> Unit,
 ) {
     // The sign-in screens paint their own gradient over the whole window and have no bars, so they
@@ -72,7 +73,7 @@ fun MainLayout(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = { if (showsTopBar) AppTopBar() },
-        bottomBar = { if (showsBottomBar) AppBottomBar() },
+        bottomBar = { if (showsBottomBar) AppBottomBar(incomingRequests = incomingRequests) },
         contentWindowInsets = contentWindowInsets,
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current

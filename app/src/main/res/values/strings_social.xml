@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="social_tab_activity">Activity</string>
+    <string name="social_tab_requests">Requests</string>
+    <string name="requests_incoming">Incoming requests</string>
+    <string name="requests_sent">Sent requests</string>
+    <string name="requests_no_incoming">No incoming requests. New requests will appear here.</string>
+    <string name="requests_no_sent">No sent requests. Connect with people from History to send one.</string>
+    <string name="requests_unknown_person">SpotConnect user</string>
+    <string name="requests_accept">Accept</string>
+    <string name="requests_decline">Decline</string>
+    <string name="requests_cancel">Cancel request</string>
+    <string name="requests_retry">Retry</string>
     <string name="social_period_today">Today</string>
     <string name="social_period_week">This week</string>
     <string name="social_period_month">This month</string>
