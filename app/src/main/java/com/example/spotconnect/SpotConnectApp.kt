@@ -148,7 +148,7 @@ class SpotConnectApp :
     }
 
     // Keeps this phone discoverable, and looking for other phones, while somebody is signed in.
-    val discovery: BleDiscovery by lazy {
+    override val discovery: BleDiscovery by lazy {
         BleDiscovery(
             session = session,
             advertiser = tokenAdvertiser,
@@ -164,7 +164,7 @@ class SpotConnectApp :
             },
             // Sightings that could not be resolved yet are kept in Room, so going offline loses none.
             pendingSightings = db.pendingSightingDao(),
-            permissionsGranted = { BlePermissions.missing(this).isEmpty() },
+            permissionsGranted = { BlePermissions.missingForDiscovery(this).isEmpty() },
             // The profile switch decides whether this phone is discoverable at all.
             watchVisible = { userId -> users.watchProfile(userId).map { profile -> profile?.visible ?: true } },
             // Someone who has hidden their profile is not recorded, even if their phone was heard.

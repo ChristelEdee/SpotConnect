@@ -105,10 +105,10 @@ fun ProfileScreen(
 ) {
     val state = profileViewModel.uiState
     val context = LocalContext.current
-    var permissionsMissing by remember { mutableStateOf(BlePermissions.missing(context).isNotEmpty()) }
+    var permissionsMissing by remember { mutableStateOf(BlePermissions.missingForDiscovery(context).isNotEmpty()) }
     val settingsLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            permissionsMissing = BlePermissions.missing(context).isNotEmpty()
+            permissionsMissing = BlePermissions.missingForDiscovery(context).isNotEmpty()
         }
     if (state.draft != null) {
         BackHandler(onBack = profileViewModel::cancelEdit)

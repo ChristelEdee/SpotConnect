@@ -1,7 +1,5 @@
 package com.example.spotconnect.ui.login
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -9,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.spotconnect.provider.LocalAppServices
-import com.example.spotconnect.requiredPermissions
 import com.example.spotconnect.ui.viewmodels.SignUpViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
@@ -17,13 +14,11 @@ import com.google.firebase.auth.auth
 /**
  * The sign-up screen.
  *
- * This is the stateful half, and it has no layout of its own: it builds the [SignUpViewModel], asks
- * for the runtime permissions once the account exists, and hands its state to [SignUpContent]. The
- * permission request lives here rather than in the ViewModel because it needs an Activity to launch
- * from, and it runs only after the profile was created, so a failed sign-up never prompts for
- * anything.
+ * This is the stateful half, and it has no layout of its own: it builds the [SignUpViewModel] and
+ * hands its state to [SignUpContent]. Permission prompts deliberately do not happen here; they wait
+ * until the user reaches Home, so creating the account and the welcome pages are never interrupted.
  *
- * @param onSignUpClick called once the account is created and the permissions were answered.
+ * @param onSignUpClick called once the account and its profile are created.
  * @param onLoginClick returns to the sign-in screen.
  * @param viewModel the state and work behind the form; provided by default from [LocalAppServices].
  */
@@ -34,30 +29,13 @@ fun SignUpScreen(
     onLoginClick: () -> Unit = {},
     viewModel: SignUpViewModel = signUpViewModel(),
 ) {
-    // Continue whether the user granted or denied; the app should still work without them.
-    val permissionLauncher =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.RequestMultiplePermissions(),
-        ) { onSignUpClick() }
-
     SignUpContent(
         state = viewModel.uiState,
         modifier = modifier,
         onEmailChange = viewModel::setEmail,
         onUsernameChange = viewModel::setUsername,
         onPasswordChange = viewModel::setPassword,
-        onSignUp = {
-            viewModel.signUp(
-                onProfileCreated = {
-                    val permissions = requiredPermissions()
-                    if (permissions.isEmpty()) {
-                        onSignUpClick()
-                    } else {
-                        permissionLauncher.launch(permissions)
-                    }
-                },
-            )
-        },
+        onSignUp = { viewModel.signUp(onProfileCreated = onSignUpClick) },
         onLogin = onLoginClick,
     )
 }

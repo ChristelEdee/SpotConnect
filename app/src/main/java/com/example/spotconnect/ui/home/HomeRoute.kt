@@ -19,6 +19,7 @@ import com.example.spotconnect.R
 import com.example.spotconnect.data.local.RoomConnectionDataSource
 import com.example.spotconnect.data.local.RoomHomeDataSource
 import com.example.spotconnect.provider.LocalAppServices
+import com.example.spotconnect.ui.permissions.PostLoginPermissions
 import com.example.spotconnect.ui.profile.ReadOnlyProfileView
 import com.example.spotconnect.ui.steps.rememberStepCountState
 import com.example.spotconnect.ui.viewmodels.EncounterAlertViewModel
@@ -33,6 +34,10 @@ import com.example.spotconnect.ui.viewmodels.ProfileConnectionViewModel
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun HomeRoute(modifier: Modifier = Modifier) {
+    // Home is the first screen after sign-in and after the welcome pages, so the permissions the
+    // app needs are asked for here rather than on the gate or during onboarding.
+    PostLoginPermissions()
+
     val services = LocalAppServices.current
     val factory =
         remember(services) {

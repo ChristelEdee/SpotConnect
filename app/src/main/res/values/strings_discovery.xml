@@ -4,4 +4,10 @@
     <string name="discovery_channel_description">Shown while SpotConnect is looking for people nearby.</string>
     <string name="discovery_notification_title">SpotConnect is looking for people nearby</string>
     <string name="discovery_notification_text">Discovery stops when you log out.</string>
+
+    <!-- Shown after the Bluetooth permissions are refused on the permission prompt. -->
+    <string name="bluetooth_permission_title">Turn Bluetooth back on</string>
+    <string name="bluetooth_permission_message">SpotConnect needs Bluetooth to find and connect with people nearby. Without it, the nearby experience won\'t work. It is recommended that you turn it back on in Settings.</string>
+    <string name="bluetooth_permission_settings">Open settings</string>
+    <string name="bluetooth_permission_not_now">Not now</string>
 </resources>
