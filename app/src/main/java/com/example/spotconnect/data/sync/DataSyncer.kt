@@ -135,6 +135,6 @@ class DataSyncer(
 
         // Long enough not to hammer Firestore while offline, short enough to send a change made
         // during a short connection drop soon after it comes back.
-        const val WRITE_RETRY_MILLIS = 60_000L
+        const val WRITE_RETRY_MILLIS = 30_000L
     }
 }
