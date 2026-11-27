@@ -1,8 +1,8 @@
 package com.example.spotconnect.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
-import androidx.room.ColumnInfo
 import androidx.room.PrimaryKey
 
 // https://developer.android.com/training/data-storage/room
@@ -37,7 +37,6 @@ data class User(
     val bio: String? = null,
     val visible: Boolean = true,
     val dailyStepGoal: Int = DEFAULT_DAILY_STEP_GOAL,
-
     // A new profile starts before the welcome pages. The column default only applies to rows that
     // already existed when the column was added, which are accounts that predate onboarding.
     @ColumnInfo(defaultValue = "0")

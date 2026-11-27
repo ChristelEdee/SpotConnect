@@ -44,8 +44,7 @@ private fun onboardingViewModel(): OnboardingViewModel {
         remember(services) {
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    OnboardingViewModel(Firebase.auth, services.users) as T
+                override fun <T : ViewModel> create(modelClass: Class<T>): T = OnboardingViewModel(Firebase.auth, services.users) as T
             }
         }
     return viewModel(factory = factory)
