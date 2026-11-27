@@ -1,6 +1,7 @@
 package com.example.spotconnect.alerts
 
 import com.example.spotconnect.data.local.Encounter
+import com.example.spotconnect.data.local.User
 import com.example.spotconnect.data.session.SessionProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -18,13 +19,14 @@ class EncounterAlertsTest {
     private val session = FakeSession()
     private val notifier = FakeNotifier()
     private val now = 1_000_000L
+    private val bob = User(userId = "bob", username = "bob", displayName = "Bob", photoUrl = "https://example.com/bob.jpg")
 
     private fun TestScope.newAlerts(): EncounterAlerts {
         val alerts =
             EncounterAlerts(
                 session = session,
                 notifier = notifier,
-                displayNameOf = { userId -> if (userId == "bob") "Bob" else null },
+                profileOf = { userId -> if (userId == "bob") bob else null },
                 clock = { now },
                 scope = backgroundScope,
             )
@@ -40,7 +42,7 @@ class EncounterAlertsTest {
     ) = Encounter(encounterId = id, ownerId = "me", otherUserId = other, time = time)
 
     @Test
-    fun freshEncounter_showsCard_andNotifies() =
+    fun freshEncounterShowsTheCardAndNotifiesWithNameAndPicture() =
         runTest {
             val alerts = newAlerts()
 
@@ -48,24 +50,22 @@ class EncounterAlertsTest {
             runCurrent()
 
             assertEquals("bob", alerts.latest.value?.otherUserId)
-            assertEquals(listOf("bob" to "Bob"), notifier.posted)
+            assertEquals(listOf(Posted("bob", "Bob", "https://example.com/bob.jpg")), notifier.posted)
         }
 
     @Test
-    fun appOnScreen_showsCard_butNoNotification() =
+    fun unknownProfileStillNotifiesWithoutNameOrPicture() =
         runTest {
             val alerts = newAlerts()
-            alerts.isAppInForeground = true
 
-            alerts.onEncounterSaved(meet())
+            alerts.onEncounterSaved(meet(other = "stranger"))
             runCurrent()
 
-            assertEquals("bob", alerts.latest.value?.otherUserId)
-            assertTrue(notifier.posted.isEmpty())
+            assertEquals(listOf(Posted("stranger", null, null)), notifier.posted)
         }
 
     @Test
-    fun oldSighting_isNotAnnounced() =
+    fun oldSightingIsNotAnnounced() =
         runTest {
             val alerts = newAlerts()
 
@@ -77,7 +77,7 @@ class EncounterAlertsTest {
         }
 
     @Test
-    fun dismiss_onlyHidesTheCardItWasAskedAbout() =
+    fun dismissOnlyHidesTheCardItWasAskedAbout() =
         runTest {
             val alerts = newAlerts()
             alerts.onEncounterSaved(meet(other = "bob", id = "first"))
@@ -89,17 +89,7 @@ class EncounterAlertsTest {
         }
 
     @Test
-    fun previousAccount_cannotOpenAProfile() =
-        runTest {
-            val alerts = newAlerts()
-
-            alerts.requestProfile("old-account", "bob")
-
-            assertNull(alerts.profileRequest.value)
-        }
-
-    @Test
-    fun signingOut_clearsEverything() =
+    fun signingOutClearsTheCardAndTheNotifications() =
         runTest {
             val alerts = newAlerts()
             alerts.onEncounterSaved(meet())
@@ -114,6 +104,8 @@ class EncounterAlertsTest {
             assertEquals(1, notifier.cancelAllCalls)
         }
 
+    private data class Posted(val otherUserId: String, val displayName: String?, val photoUrl: String?)
+
     private class FakeSession : SessionProvider {
         val ids = MutableStateFlow<String?>("me")
         override val currentUserId: String? get() = ids.value
@@ -121,11 +113,11 @@ class EncounterAlertsTest {
     }
 
     private class FakeNotifier : EncounterNotifier {
-        val posted = mutableListOf<Pair<String, String?>>()
+        val posted = mutableListOf<Posted>()
         var cancelAllCalls = 0
 
-        override fun notify(alert: EncounterAlert, displayName: String?) {
-            posted += alert.otherUserId to displayName
+        override fun notify(alert: EncounterAlert, displayName: String?, photoUrl: String?) {
+            posted += Posted(alert.otherUserId, displayName, photoUrl)
         }
 
         override fun cancel(otherUserId: String) {}

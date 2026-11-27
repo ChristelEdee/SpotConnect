@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.text.compareTo
+import com.example.spotconnect.data.local.User
 
 // No areaName for privacy reasons.
 data class EncounterAlert(
@@ -26,7 +26,7 @@ data class EncounterAlert(
 data class ProfileRequest(val ownerId: String, val otherUserId: String)
 
 interface EncounterNotifier {
-    fun notify(alert: EncounterAlert, displayName: String?)
+    fun notify(alert: EncounterAlert, displayName: String?, photoUrl: String?)
     fun cancel(otherUserId: String)
     fun cancelAll()
 }
@@ -35,10 +35,10 @@ class EncounterAlerts(
     private val session: SessionProvider,
     private val notifier: EncounterNotifier,
     // A function parameter.
-    private val displayNameOf: suspend (userId: String) -> String?,
+    private val profileOf: suspend (userId: String) -> User?,
     // Same as BleDiscovery.
     private val clock: () -> Long = System::currentTimeMillis,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
     private val latestAlert = MutableStateFlow<EncounterAlert?>(null)
     private val requestedProfile = MutableStateFlow<ProfileRequest?>(null)
@@ -54,9 +54,9 @@ class EncounterAlerts(
         latestAlert.value = alert
 
         scope.launch {
-            val name = runCatching { displayNameOf(alert.otherUserId) }.getOrNull()
+            val profile = runCatching { profileOf(alert.otherUserId) }.getOrNull()
             if (session.currentUserId != alert.ownerId) return@launch
-            runCatching { notifier.notify(alert, name) }
+            runCatching { notifier.notify(alert, profile?.displayName, profile?.photoUrl) }
         }
     }
 

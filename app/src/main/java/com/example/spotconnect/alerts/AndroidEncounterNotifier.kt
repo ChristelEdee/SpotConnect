@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.spotconnect.MainActivity
 import com.example.spotconnect.R
+import com.example.spotconnect.ui.profile.loadProfilePhoto
 
 /**
  * Posts the encounter notification (task 14).
@@ -29,15 +30,17 @@ class AndroidEncounterNotifier(context: Context) : EncounterNotifier {
     private val posted = mutableSetOf<String>()
 
     @SuppressLint("MissingPermission")
-    override fun notify(alert: EncounterAlert, displayName: String?) {
+    override fun notify(alert: EncounterAlert, displayName: String?, photoUrl: String?) {
         if (!canPost()) return
         createChannel()
 
         val name = displayName?.takeIf { it.isNotBlank() } ?: appContext.getString(R.string.encounter_alert_someone)
+        val picture = photoUrl?.let { url -> runCatching { loadProfilePhoto(appContext, url) }.getOrNull() }
         val notification =
             NotificationCompat
                 .Builder(appContext, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setLargeIcon(picture)
                 .setContentTitle(appContext.getString(R.string.encounter_alert_title, name))
                 .setContentText(appContext.getString(R.string.encounter_alert_text))
                 .setCategory(NotificationCompat.CATEGORY_SOCIAL)
