@@ -3,7 +3,6 @@ package com.example.spotconnect.ui.home
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +28,10 @@ import com.example.spotconnect.ui.profile.ProfilePhoto
 import com.example.spotconnect.ui.viewmodels.EncounterAlertCardState
 import com.example.spotconnect.ui.viewmodels.ProfileConnectionState
 import com.example.spotconnect.ui.viewmodels.ProfileDetails
+import android.content.res.Configuration
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.spotconnect.alerts.EncounterAlert
+import com.example.spotconnect.ui.theme.SpotConnectTheme
 
 @Composable
 fun EncounterAlertCard(
@@ -103,3 +106,24 @@ private fun addFriendLabel(connection: ProfileConnectionState): Int =
         connection.status == ConnectionStatus.RECEIVED -> R.string.profile_connection_received
         else -> R.string.encounter_alert_add_friend
     }
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun EncounterAlertCardPreview() {
+    SpotConnectTheme {
+        EncounterAlertCard(
+            state =
+                EncounterAlertCardState(
+                    alert = EncounterAlert("e1", "me", "alex", time = 0L),
+                    profile = ProfileDetails("Alex Morgan", "alexmorgan", "Out for a run."),
+                ),
+            connection = ProfileConnectionState(userId = "alex", isLoading = false),
+            onViewProfile = {},
+            onAddFriend = {},
+            onDismiss = {},
+            now = 2 * 60 * 1000L,
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+}

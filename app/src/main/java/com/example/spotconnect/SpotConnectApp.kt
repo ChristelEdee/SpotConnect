@@ -136,9 +136,8 @@ class SpotConnectApp :
         EncounterAlerts(
             session = session,
             notifier = AndroidEncounterNotifier(this),
-            displayNameOf = { userId ->
-                users.getProfile(userId)?.displayName
-                    ?: remoteUsers.getUser(userId)?.also { cache.cacheProfile(it) }?.displayName
+            profileOf = { userId ->
+                users.getProfile(userId) ?: remoteUsers.getUser(userId)?.also { cache.cacheProfile(it) }
             },
         ).also { it.start() }
     }
