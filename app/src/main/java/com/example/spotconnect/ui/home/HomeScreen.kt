@@ -58,6 +58,7 @@ fun HomeScreen(
     stepCount: StepCountStatus,
     onStepCountActionClick: () -> Unit,
     modifier: Modifier = Modifier,
+    alertCard: @Composable () -> Unit = {},
 ) {
     val topBarInset = LocalTopBarInset.current
     Box(modifier = modifier.fillMaxSize()) {
@@ -70,6 +71,8 @@ fun HomeScreen(
                     .padding(start = 24.dp, top = 16.dp + topBarInset, end = 24.dp, bottom = 16.dp),
         ) {
             HomeGreeting(displayName = summary.displayName)
+            alertCard()
+            Spacer(modifier = Modifier.height(32.dp))
             Spacer(modifier = Modifier.height(32.dp))
             StepsSection(
                 stepCount = stepCount,

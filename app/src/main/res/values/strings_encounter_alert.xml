@@ -5,4 +5,10 @@
     <string name="encounter_alert_title">You crossed paths with %1$s</string>
     <string name="encounter_alert_text">Tap to see their profile.</string>
     <string name="encounter_alert_someone">another Spot</string>
+    <string name="encounter_alert_card_heading">Just met</string>
+    <string name="encounter_alert_card_title">You crossed paths with %1$s</string>
+    <string name="encounter_alert_card_someone">someone new</string>
+    <string name="encounter_alert_view_profile">View profile</string>
+    <string name="encounter_alert_add_friend">Add friend</string>
+    <string name="encounter_alert_dismiss">Dismiss</string>
 </resources>

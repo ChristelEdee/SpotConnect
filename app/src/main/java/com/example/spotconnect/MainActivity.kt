@@ -13,6 +13,8 @@ import com.example.spotconnect.navigation.Router
 import com.example.spotconnect.provider.AppProviders
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import kotlinx.coroutines.launch
+import android.content.Intent
+import com.example.spotconnect.alerts.AndroidEncounterNotifier
 
 /**
  * The app's only activity.
@@ -42,6 +44,12 @@ class MainActivity : ComponentActivity() {
         // Discovery starts only for a signed-in, visible user, so starting it here is harmless.
         app.discovery.start()
 
+        // Opened from an encounter notification. Only on a fresh start: after a rotation the request
+        // was already handled, and the extras are removed once read.
+        if (savedInstanceState == null) {
+            openEncounterFrom(intent)
+        }
+
         askForMissingPermissions()
         // Someone who signs in during this session gets the prompt then, not on the next open.
         lifecycleScope.launch {
@@ -57,6 +65,22 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    // A notification tapped while the app is already running arrives here instead of in onCreate.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openEncounterFrom(intent)
+    }
+
+    /** Asks Home to open the profile an encounter notification points at. */
+    private fun openEncounterFrom(intent: Intent?) {
+        val ownerId = intent?.getStringExtra(AndroidEncounterNotifier.EXTRA_OWNER_ID) ?: return
+        val otherUserId = intent.getStringExtra(AndroidEncounterNotifier.EXTRA_OTHER_USER_ID) ?: return
+        intent.removeExtra(AndroidEncounterNotifier.EXTRA_OWNER_ID)
+        intent.removeExtra(AndroidEncounterNotifier.EXTRA_OTHER_USER_ID)
+        app.encounterAlerts.requestProfile(ownerId, otherUserId)
     }
 
     override fun onResume() {

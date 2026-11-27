@@ -46,27 +46,16 @@ class EncounterAlerts(
     val latest: StateFlow<EncounterAlert?> = latestAlert.asStateFlow()
     val profileRequest: StateFlow<ProfileRequest?> = requestedProfile.asStateFlow()
 
-    @Volatile
-    var isAppInForeground: Boolean = false
-
     fun onEncounterSaved(encounter: Encounter) {
-        // If the encounter notification was not resolved within the time limit, do not display it at all.
-        if(clock() - encounter.time > FRESH_MILLIS) {
-            return;
-        }
-        if(session.currentUserId != encounter.ownerId) {
-            return;
-        }
+        if (clock() - encounter.time > FRESH_MILLIS) return
+        if (session.currentUserId != encounter.ownerId) return
 
-        // Creates the alert.
         val alert = EncounterAlert(encounter.encounterId, encounter.ownerId, encounter.otherUserId, encounter.time)
         latestAlert.value = alert
 
         scope.launch {
             val name = runCatching { displayNameOf(alert.otherUserId) }.getOrNull()
-            if (session.currentUserId != alert.ownerId) {
-                return@launch
-            }
+            if (session.currentUserId != alert.ownerId) return@launch
             runCatching { notifier.notify(alert, name) }
         }
     }
@@ -75,7 +64,7 @@ class EncounterAlerts(
         const val FRESH_MILLIS = 10 * 60 * 1000L
     }
 
-    fun dismissAlert(encounterId: String) {
+    fun dismiss(encounterId: String) {
         latestAlert.update { current -> if (current?.encounterId == encounterId) null else current }
     }
 
