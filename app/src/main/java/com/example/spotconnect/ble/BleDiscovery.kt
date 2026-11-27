@@ -337,7 +337,7 @@ class BleDiscovery(
         /** Rotate once a token has less than this left, instead of waiting for it to lapse. */
         const val ROTATE_MARGIN_MILLIS = 60 * 60 * 1000L
 
-        const val RETRY_MILLIS = 60 * 1000L
+        const val RETRY_MILLIS = 12 * 1000L
 
         /**
          * A sighting older than this can't resolve any more: tokens are valid for a day and the
