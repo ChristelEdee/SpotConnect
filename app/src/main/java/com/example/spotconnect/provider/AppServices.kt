@@ -1,5 +1,6 @@
 package com.example.spotconnect.provider
 
+import com.example.spotconnect.alerts.EncounterAlerts
 import com.example.spotconnect.data.local.BlockRepository
 import com.example.spotconnect.data.local.BluetoothTokenRepository
 import com.example.spotconnect.data.local.CacheMirror
@@ -11,7 +12,6 @@ import com.example.spotconnect.data.remote.ReportRemoteSource
 import com.example.spotconnect.data.remote.UserRemoteSource
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.data.sync.DataSyncer
-import com.example.spotconnect.alerts.EncounterAlerts
 
 /**
  * The app-wide objects a screen may ask for.

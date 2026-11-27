@@ -104,7 +104,11 @@ class EncounterAlertsTest {
             assertEquals(1, notifier.cancelAllCalls)
         }
 
-    private data class Posted(val otherUserId: String, val displayName: String?, val photoUrl: String?)
+    private data class Posted(
+        val otherUserId: String,
+        val displayName: String?,
+        val photoUrl: String?,
+    )
 
     private class FakeSession : SessionProvider {
         val ids = MutableStateFlow<String?>("me")
@@ -116,7 +120,11 @@ class EncounterAlertsTest {
         val posted = mutableListOf<Posted>()
         var cancelAllCalls = 0
 
-        override fun notify(alert: EncounterAlert, displayName: String?, photoUrl: String?) {
+        override fun notify(
+            alert: EncounterAlert,
+            displayName: String?,
+            photoUrl: String?,
+        ) {
             posted += Posted(alert.otherUserId, displayName, photoUrl)
         }
 

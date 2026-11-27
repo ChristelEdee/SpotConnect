@@ -6,16 +6,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.spotconnect.layout.LogOutPrompt
 import com.example.spotconnect.layout.MainLayout
+import com.example.spotconnect.provider.LocalAppServices
 import com.example.spotconnect.ui.history.HistoryScreen
 import com.example.spotconnect.ui.login.LogInScreen
 import com.example.spotconnect.ui.login.SignUpScreen
@@ -25,10 +29,6 @@ import com.example.spotconnect.ui.social.rememberFriendRequestsViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.example.spotconnect.ui.home.HomeRoute as HomeScreenRoute
-import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavDestination.Companion.hasRoute
-import com.example.spotconnect.provider.LocalAppServices
 
 /**
  * The app's routing, and the only `NavHost` in the app.
