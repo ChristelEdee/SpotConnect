@@ -16,16 +16,22 @@ import androidx.core.content.ContextCompat
  * is declared with `neverForLocation`, so the platform does not need a location grant at all.
  */
 object BlePermissions {
-    fun required(): Array<String> {
-        val permissions = mutableListOf<String>()
+    /** What discovery itself needs: Bluetooth on Android 12+, location before that. */
+    fun requiredForDiscovery(): Array<String> =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            permissions += Manifest.permission.BLUETOOTH_SCAN
-            permissions += Manifest.permission.BLUETOOTH_CONNECT
-            permissions += Manifest.permission.BLUETOOTH_ADVERTISE
+            arrayOf(
+                Manifest.permission.BLUETOOTH_SCAN,
+                Manifest.permission.BLUETOOTH_CONNECT,
+                Manifest.permission.BLUETOOTH_ADVERTISE,
+            )
         } else {
             // Below Android 12 a scan result is only delivered to an app holding a location grant.
-            permissions += Manifest.permission.ACCESS_FINE_LOCATION
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
         }
+
+    /** Everything asked for after sign-in: discovery's permissions and the notification one. */
+    fun required(): Array<String> {
+        val permissions = requiredForDiscovery().toMutableList()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permissions += Manifest.permission.POST_NOTIFICATIONS
         }
@@ -33,11 +39,10 @@ object BlePermissions {
     }
 
     /** Only what is still missing, so a granted permission is never requested again. */
-    fun missing(context: Context): Array<String> =
-        required()
-            .filter { permission ->
-                ContextCompat.checkSelfPermission(context, permission) != PackageManager.PERMISSION_GRANTED
-            }.toTypedArray()
+    fun missing(context: Context): Array<String> = missingFrom(context, required())
+
+    /** The discovery permissions still missing; these are the ones the Bluetooth dialog covers. */
+    fun missingForDiscovery(context: Context): Array<String> = missingFrom(context, requiredForDiscovery())
 
     /**
      * True when a permission is missing and the system will not show a prompt for it any more, so
@@ -49,6 +54,15 @@ object BlePermissions {
         if (missing.isEmpty()) return false
         return missing.none { permission -> activity.shouldShowRequestPermissionRationale(permission) }
     }
+
+    private fun missingFrom(
+        context: Context,
+        permissions: Array<String>,
+    ): Array<String> =
+        permissions
+            .filter { permission ->
+                ContextCompat.checkSelfPermission(context, permission) != PackageManager.PERMISSION_GRANTED
+            }.toTypedArray()
 }
 
 /** The [Activity] hosting this context, if there is one. */

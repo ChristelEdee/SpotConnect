@@ -1,6 +1,7 @@
 package com.example.spotconnect.provider
 
 import com.example.spotconnect.alerts.EncounterAlerts
+import com.example.spotconnect.ble.BleDiscovery
 import com.example.spotconnect.data.local.BlockRepository
 import com.example.spotconnect.data.local.BluetoothTokenRepository
 import com.example.spotconnect.data.local.CacheMirror
@@ -56,6 +57,9 @@ interface AppServices {
 
     /** The sync that fills the Room cache from the cloud and drains queued writes. */
     val sync: DataSyncer
+
+    /** Nearby discovery, restarted when the signed-in user grants a permission by hand. */
+    val discovery: BleDiscovery
 
     /** The newest person met, and the profile the encounter notification asked to open. */
     val encounterAlerts: EncounterAlerts
