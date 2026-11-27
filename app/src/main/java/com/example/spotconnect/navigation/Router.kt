@@ -23,6 +23,7 @@ import com.example.spotconnect.provider.LocalAppServices
 import com.example.spotconnect.ui.history.HistoryScreen
 import com.example.spotconnect.ui.login.LogInScreen
 import com.example.spotconnect.ui.login.SignUpScreen
+import com.example.spotconnect.ui.onboarding.OnboardingScreen
 import com.example.spotconnect.ui.profile.ProfileScreen
 import com.example.spotconnect.ui.social.SocialScreen
 import com.example.spotconnect.ui.social.rememberFriendRequestsViewModel
@@ -110,7 +111,9 @@ fun Router(modifier: Modifier = Modifier) {
                 ) {
                     composable<LogInRoute> {
                         LogInScreen(
-                            onLoginClick = navigator::completeAuthentication,
+                            onLoginClick = { needsOnboarding ->
+                                navigator.completeAuthentication(needsOnboarding)
+                            },
                             onSignUpClick = { navigator.navigate(SignUpRoute) },
                         )
                     }
@@ -118,13 +121,18 @@ fun Router(modifier: Modifier = Modifier) {
                     // Sign Up goes back to Log In rather than starting a second copy of the gate.
                     composable<SignUpRoute> {
                         SignUpScreen(
-                            onSignUpClick = navigator::completeAuthentication,
+                            // Signing up always means a new account, so the welcome pages come next.
+                            onSignUpClick = { navigator.completeAuthentication(needsOnboarding = true) },
                             onLoginClick = { navigator.back() },
                         )
                     }
 
                     // Home brings its own ViewModel and step counter; the graph only answers the
                     // route, so the screen keeps its screen-scoped state.
+                    composable<OnboardingRoute> {
+                        OnboardingScreen(onFinished = navigator::completeOnboarding)
+                    }
+
                     composable<HomeRoute> { HomeScreenRoute() }
                     composable<SocialRoute> { SocialScreen(requestsViewModel = requestsViewModel) }
                     composable<HistoryRoute> { HistoryScreen() }

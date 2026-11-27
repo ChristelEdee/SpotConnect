@@ -48,6 +48,7 @@ class SpotConnectApp :
                 SpotConnectDatabase.MIGRATION_2_3,
                 SpotConnectDatabase.MIGRATION_3_4,
                 SpotConnectDatabase.MIGRATION_4_5,
+                SpotConnectDatabase.MIGRATION_5_6,
             ).build()
     }
 

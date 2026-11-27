@@ -56,12 +56,13 @@ class LogInViewModel(
 
     /**
      * Signs in with the typed credentials, then calls [onSignedIn] once the app may navigate on.
+     * It reports whether the account still has to see the welcome pages.
      *
      * The callback is only called after the profile has been ensured, so the Home screen never
      * briefly sees an account with no profile. A failure is reported in [LogInUiState.error] and
      * leaves the user on the form.
      */
-    fun logIn(onSignedIn: () -> Unit) {
+    fun logIn(onSignedIn: (needsOnboarding: Boolean) -> Unit) {
         if (!uiState.canSubmit) return
         val email = uiState.email
         val password = uiState.password
@@ -73,11 +74,10 @@ class LogInViewModel(
                     val user = auth.currentUser
                     viewModelScope.launch {
                         // Accounts created before profiles existed get one the first time they log in.
-                        if (user != null) {
-                            users.ensureProfile(user.uid, user.displayName, user.email)
-                        }
+                        val profile = user?.let { users.ensureProfile(it.uid, it.displayName, it.email) }
                         uiState = uiState.copy(isLoggingIn = false)
-                        onSignedIn()
+                        // An unfinished sign-up keeps its flag, so it sees the welcome pages here.
+                        onSignedIn(profile?.onboarded == false)
                     }
                 } else {
                     uiState = uiState.copy(isLoggingIn = false, error = task.exception?.message ?: "Login failed")

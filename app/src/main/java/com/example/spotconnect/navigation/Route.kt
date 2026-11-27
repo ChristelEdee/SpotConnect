@@ -47,6 +47,15 @@ data object LogInRoute : Route
 @Serializable
 data object SignUpRoute : Route
 
+/**
+ * The three welcome pages shown once to a new account, before its first Home.
+ *
+ * It is a full-window screen beside Log In and Sign Up rather than part of the tabs: it has no
+ * bars, and it is reached from authentication so nobody who already finished it sees it again.
+ */
+@Serializable
+data object OnboardingRoute : Route
+
 /** Today's steps, the step goal and the people met recently. */
 @Serializable
 data object HomeRoute : Route

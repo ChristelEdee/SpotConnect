@@ -63,6 +63,21 @@ class UserRepository(
         syncQueue.queueUpsert(SyncCollection.USERS, userId, userId)
     }
 
+    /**
+     * Record that the user has finished the welcome pages.
+     *
+     * Room is written first, so finishing offline is remembered on this phone; the cloud copy
+     * follows through the shared sync queue, so the same account doesn't see the pages again on
+     * another device. Signing out does not undo it either way.
+     */
+    suspend fun markOnboarded(userId: String) =
+        database.withTransaction {
+            val current = userDao.getUser(userId) ?: return@withTransaction
+            if (current.onboarded) return@withTransaction
+            userDao.saveUser(current.copy(onboarded = true))
+            syncQueue.queueUpsert(SyncCollection.USERS, userId, userId)
+        }
+
     // Always observe a user's profile.
     // Used by the Profile screen.
     fun watchProfile(userId: String): Flow<User?> = userDao.watchUser(userId)
@@ -164,6 +179,9 @@ class UserRepository(
                 userId = userId,
                 username = username,
                 displayName = preferredName?.trim()?.takeIf { it.isNotBlank() } ?: DEFAULT_DISPLAY_NAME,
+                // A recovered profile belongs to an account that already existed, so it is not a
+                // new sign-up and must not replay the welcome pages.
+                onboarded = true,
             )
         return try {
             userDao.saveUser(user)

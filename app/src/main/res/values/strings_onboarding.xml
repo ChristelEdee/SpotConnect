@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      The three welcome pages. Each sentence is split where the mock-up changes colour, so the
+      highlighted word comes from its own string rather than from span arithmetic.
+    -->
+
+    <!-- Page 1: meeting people nearby. -->
+    <string name="onboarding_title_meet_plain">So excited to</string>
+    <string name="onboarding_title_meet_accent">meet you!</string>
+    <string name="onboarding_subtitle_meet_before">Link with others</string>
+    <string name="onboarding_subtitle_meet_accent">on the go!</string>
+
+    <!-- Page 2: Bluetooth discovery. -->
+    <string name="onboarding_title_connect_plain">Get ready to</string>
+    <string name="onboarding_title_connect_accent">connect…</string>
+    <string name="onboarding_subtitle_connect_before">Uses</string>
+    <string name="onboarding_subtitle_connect_accent">Bluetooth</string>
+    <string name="onboarding_subtitle_connect_after">to connect to other users</string>
+    <string name="onboarding_caption_connect_before">Without</string>
+    <string name="onboarding_caption_connect_accent">bothering</string>
+    <string name="onboarding_caption_connect_after">you!</string>
+
+    <!-- Page 3: friends, the leaderboard and the way in. -->
+    <string name="onboarding_title_ready_plain">You\'re</string>
+    <string name="onboarding_title_ready_accent">all set!</string>
+    <string name="onboarding_subtitle_ready_before">Add</string>
+    <string name="onboarding_subtitle_ready_accent">friends</string>
+    <string name="onboarding_subtitle_ready_middle">and compete in friendly</string>
+    <string name="onboarding_subtitle_ready_highlight">leaderboards</string>
+    <string name="onboarding_caption_ready_before">Enjoy</string>
+    <string name="onboarding_caption_ready_accent">SpotConnect!</string>
+
+    <string name="onboarding_get_started">Get started!</string>
+    <string name="onboarding_page_description">Page %1$d of %2$d</string>
+</resources>

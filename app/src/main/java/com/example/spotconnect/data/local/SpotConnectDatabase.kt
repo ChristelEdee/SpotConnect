@@ -18,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PendingWrite::class,
         PendingSighting::class,
     ],
-    version = 5,
+    version = 6,
     // Schema JSON export is off until a schema directory is configured in the Gradle build.
     exportSchema = false,
 )
@@ -142,6 +142,16 @@ abstract class SpotConnectDatabase : RoomDatabase() {
                             "`seenAt` INTEGER NOT NULL, " +
                             "PRIMARY KEY(`ownerId`, `token`))",
                     )
+                }
+            }
+
+        // Version 6 adds the onboarding flag. Every account already cached on the phone is marked
+        // as having seen the welcome pages, so the flow belongs to sign-ups from here on.
+        val MIGRATION_5_6 =
+            object : Migration(5, 6) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE `user` ADD COLUMN `onboarded` INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL("UPDATE `user` SET `onboarded` = 1")
                 }
             }
     }

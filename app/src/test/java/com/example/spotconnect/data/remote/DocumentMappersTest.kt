@@ -50,6 +50,7 @@ class DocumentMappersTest {
         assertFalse(document.containsKey("bio"))
         assertTrue(document.containsKey("visible"))
         assertTrue(document.containsKey("dailyStepGoal"))
+        assertTrue(document.containsKey("onboarded"))
     }
 
     @Test
@@ -82,6 +83,27 @@ class DocumentMappersTest {
 
         assertEquals(30, user?.age)
         assertEquals(12_000, user?.dailyStepGoal)
+    }
+
+    @Test
+    fun aNewProfileHasNotFinishedOnboarding() {
+        val user = User(userId = "uid-1", username = "lea", displayName = "Lea")
+
+        assertFalse(user.onboarded)
+    }
+
+    @Test
+    fun aDocumentWrittenBeforeOnboardingExistedCountsAsOnboarded() {
+        val user = UserDocument.fromDocument("uid-1", mapOf("username" to "lea", "displayName" to "Lea"))
+
+        assertEquals(true, user?.onboarded)
+    }
+
+    @Test
+    fun onboardingSurvivesARoundTrip() {
+        val user = User(userId = "uid-1", username = "lea", displayName = "Lea", onboarded = true)
+
+        assertEquals(user, UserDocument.fromDocument("uid-1", UserDocument.toDocument(user)))
     }
 
     // encounters

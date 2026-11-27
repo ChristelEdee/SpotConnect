@@ -18,14 +18,15 @@ import com.google.firebase.auth.auth
  * the app's shared services, hands its state to [LogInContent], and turns a successful sign-in into
  * the navigation callback the router supplies.
  *
- * @param onLoginClick called once the user is signed in and their profile is ensured.
+ * @param onLoginClick called once the user is signed in and their profile is ensured; true when
+ *   the account has not finished onboarding yet.
  * @param onSignUpClick opens the sign-up screen.
  * @param viewModel the state and work behind the form; provided by default from [LocalAppServices].
  */
 @Composable
 fun LogInScreen(
     modifier: Modifier = Modifier,
-    onLoginClick: () -> Unit = {},
+    onLoginClick: (needsOnboarding: Boolean) -> Unit = {},
     onSignUpClick: () -> Unit = {},
     viewModel: LogInViewModel = logInViewModel(),
 ) {

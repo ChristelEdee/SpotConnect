@@ -19,6 +19,7 @@ object UserDocument {
             put("displayName", user.displayName)
             put("visible", user.visible)
             put("dailyStepGoal", user.dailyStepGoal)
+            put("onboarded", user.onboarded)
             // Optional fields are left out rather than written as null, so "not set" and "empty"
             // stay distinguishable.
             user.age?.let { put("age", it) }
@@ -43,6 +44,8 @@ object UserDocument {
             bio = document.documentString("bio"),
             visible = document.documentBoolean("visible") ?: true,
             dailyStepGoal = document.documentInt("dailyStepGoal") ?: User.DEFAULT_DAILY_STEP_GOAL,
+            // A profile written before onboarding existed belongs to an account that predates it.
+            onboarded = document.documentBoolean("onboarded") ?: true,
         )
     }
 }
