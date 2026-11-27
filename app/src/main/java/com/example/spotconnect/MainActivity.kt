@@ -1,5 +1,6 @@
 package com.example.spotconnect
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -8,13 +9,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.example.spotconnect.alerts.AndroidEncounterNotifier
 import com.example.spotconnect.ble.BlePermissions
 import com.example.spotconnect.navigation.Router
 import com.example.spotconnect.provider.AppProviders
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 import kotlinx.coroutines.launch
-import android.content.Intent
-import com.example.spotconnect.alerts.AndroidEncounterNotifier
 
 /**
  * The app's only activity.

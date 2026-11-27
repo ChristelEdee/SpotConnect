@@ -23,14 +23,20 @@ import com.example.spotconnect.ui.profile.loadProfilePhoto
  * notification per person: meeting the same person again replaces theirs. Nothing is posted
  * without the notification permission or with notifications turned off.
  */
-class AndroidEncounterNotifier(context: Context) : EncounterNotifier {
+class AndroidEncounterNotifier(
+    context: Context,
+) : EncounterNotifier {
     private val appContext = context.applicationContext
     private val manager = NotificationManagerCompat.from(appContext)
 
     private val posted = mutableSetOf<String>()
 
     @SuppressLint("MissingPermission")
-    override fun notify(alert: EncounterAlert, displayName: String?, photoUrl: String?) {
+    override fun notify(
+        alert: EncounterAlert,
+        displayName: String?,
+        photoUrl: String?,
+    ) {
         if (!canPost()) return
         createChannel()
 
@@ -70,8 +76,8 @@ class AndroidEncounterNotifier(context: Context) : EncounterNotifier {
     private fun canPost(): Boolean {
         val permitted =
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                    ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) ==
-                    PackageManager.PERMISSION_GRANTED
+                ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
         return permitted && manager.areNotificationsEnabled()
     }
 

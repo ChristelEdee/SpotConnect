@@ -1,5 +1,6 @@
 package com.example.spotconnect.ui.home
 
+import android.content.res.Configuration
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,17 +22,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
+import com.example.spotconnect.alerts.EncounterAlert
 import com.example.spotconnect.data.local.ConnectionStatus
 import com.example.spotconnect.ui.profile.ProfilePhoto
+import com.example.spotconnect.ui.theme.SpotConnectTheme
 import com.example.spotconnect.ui.viewmodels.EncounterAlertCardState
 import com.example.spotconnect.ui.viewmodels.ProfileConnectionState
 import com.example.spotconnect.ui.viewmodels.ProfileDetails
-import android.content.res.Configuration
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.spotconnect.alerts.EncounterAlert
-import com.example.spotconnect.ui.theme.SpotConnectTheme
 
 @Composable
 fun EncounterAlertCard(
@@ -60,7 +60,7 @@ fun EncounterAlertCard(
                     Text(
                         text =
                             stringResource(R.string.encounter_alert_card_heading) + " · " +
-                                    DateUtils.getRelativeTimeSpanString(state.alert.time, now, DateUtils.MINUTE_IN_MILLIS),
+                                DateUtils.getRelativeTimeSpanString(state.alert.time, now, DateUtils.MINUTE_IN_MILLIS),
                         style = MaterialTheme.typography.labelMedium,
                     )
                     Text(

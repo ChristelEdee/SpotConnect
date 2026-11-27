@@ -1,6 +1,7 @@
 package com.example.spotconnect.alerts
 
 import com.example.spotconnect.data.local.Encounter
+import com.example.spotconnect.data.local.User
 import com.example.spotconnect.data.session.SessionProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -11,7 +12,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.example.spotconnect.data.local.User
 
 // No areaName for privacy reasons.
 data class EncounterAlert(
@@ -23,11 +23,20 @@ data class EncounterAlert(
 )
 
 // Used when the ViewProfile button on the alert is pressed.
-data class ProfileRequest(val ownerId: String, val otherUserId: String)
+data class ProfileRequest(
+    val ownerId: String,
+    val otherUserId: String,
+)
 
 interface EncounterNotifier {
-    fun notify(alert: EncounterAlert, displayName: String?, photoUrl: String?)
+    fun notify(
+        alert: EncounterAlert,
+        displayName: String?,
+        photoUrl: String?,
+    )
+
     fun cancel(otherUserId: String)
+
     fun cancelAll()
 }
 
@@ -69,7 +78,10 @@ class EncounterAlerts(
     }
 
     // Cancel notification after the profile has been seen, because it is not new anymore!
-    fun requestProfile(ownerId: String, otherUserId: String) {
+    fun requestProfile(
+        ownerId: String,
+        otherUserId: String,
+    ) {
         if (session.currentUserId != ownerId || ownerId == otherUserId) {
             return
         }
@@ -92,13 +104,17 @@ class EncounterAlerts(
     // If the owner of what's on the screen is no longer the signed-in user, everything is removed.
     fun start() {
         if (sessionWatcher?.isActive == true) return
-        sessionWatcher = scope.launch {
-            session.userIdFlow.collect { userId ->
-                val alertOwner = latestAlert.value?.ownerId
-                val requestOwner = requestedProfile.value?.ownerId
-                if ((alertOwner != null && alertOwner != userId) ||
-                    (requestOwner != null && requestOwner != userId)) clear()
+        sessionWatcher =
+            scope.launch {
+                session.userIdFlow.collect { userId ->
+                    val alertOwner = latestAlert.value?.ownerId
+                    val requestOwner = requestedProfile.value?.ownerId
+                    if ((alertOwner != null && alertOwner != userId) ||
+                        (requestOwner != null && requestOwner != userId)
+                    ) {
+                        clear()
+                    }
+                }
             }
-        }
     }
 }

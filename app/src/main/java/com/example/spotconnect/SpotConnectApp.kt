@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import androidx.room.Room
 import com.example.spotconnect.alerts.AndroidEncounterNotifier
+import com.example.spotconnect.alerts.EncounterAlerts
 import com.example.spotconnect.ble.BleDiscovery
 import com.example.spotconnect.ble.BlePermissions
 import com.example.spotconnect.ble.BleTokenAdvertiser
@@ -35,7 +36,6 @@ import com.google.firebase.Firebase
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.flow.map
-import com.example.spotconnect.alerts.EncounterAlerts
 
 class SpotConnectApp :
     Application(),
