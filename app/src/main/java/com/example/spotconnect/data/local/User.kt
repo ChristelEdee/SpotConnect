@@ -2,6 +2,7 @@ package com.example.spotconnect.data.local
 
 import androidx.room.Entity
 import androidx.room.Index
+import androidx.room.ColumnInfo
 import androidx.room.PrimaryKey
 
 // https://developer.android.com/training/data-storage/room
@@ -19,6 +20,7 @@ import androidx.room.PrimaryKey
  * @property bio null until the user writes one.
  * @property visible false when the user doesn't want to be discoverable by other users.
  * @property dailyStepGoal the number of steps the Home screen counts up to.
+ * @property onboarded false until the user has finished the welcome pages once.
  */
 @Entity(
     tableName = "user",
@@ -35,6 +37,11 @@ data class User(
     val bio: String? = null,
     val visible: Boolean = true,
     val dailyStepGoal: Int = DEFAULT_DAILY_STEP_GOAL,
+
+    // A new profile starts before the welcome pages. The column default only applies to rows that
+    // already existed when the column was added, which are accounts that predate onboarding.
+    @ColumnInfo(defaultValue = "0")
+    val onboarded: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_DAILY_STEP_GOAL = 10000

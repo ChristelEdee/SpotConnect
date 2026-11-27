@@ -57,9 +57,22 @@ class Navigator(
      * would give, without needing one: after signing in, back cannot return to the gate.
      * `launchSingleTop` keeps a double tap from opening two Home destinations.
      */
-    fun completeAuthentication() {
-        navController.navigate(HomeRoute) {
+    fun completeAuthentication(needsOnboarding: Boolean = false) {
+        navController.navigate(if (needsOnboarding) OnboardingRoute else HomeRoute) {
             popUpTo<LogInRoute> { inclusive = true }
+            launchSingleTop = true
+        }
+    }
+
+    /**
+     * Leave onboarding for the first tab.
+     *
+     * Onboarding is popped off the stack, so back from Home cannot return to it. The flag saved
+     * when the user pressed Get started is what keeps it from appearing again on the next sign-in.
+     */
+    fun completeOnboarding() {
+        navController.navigate(HomeRoute) {
+            popUpTo<OnboardingRoute> { inclusive = true }
             launchSingleTop = true
         }
     }

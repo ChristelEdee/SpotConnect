@@ -11,7 +11,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
  * change to the layout at all.
  */
 enum class ScreenSection {
-    /** Log In and Sign Up: full-window screens with no bars above or below them. */
+    /** Log In, Sign Up and onboarding: full-window screens with no bars above or below them. */
     AUTH,
 
     /** The tabs: a title bar above and the tab bar below. */
@@ -68,6 +68,7 @@ fun sectionFor(destination: NavDestination?): ScreenSection? =
             destination.hasRoute<ProfileRoute>() -> ScreenSection.MAIN
 
         destination.hasRoute<LogInRoute>() ||
+            destination.hasRoute<OnboardingRoute>() ||
             destination.hasRoute<SignUpRoute>() -> ScreenSection.AUTH
 
         else -> null

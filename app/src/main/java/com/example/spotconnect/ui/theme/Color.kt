@@ -94,3 +94,21 @@ val activityBarHigh = Color(0xFFACE16B)
 val standingsBarLow = Color(0xFF37541b)
 val standingsBarMid = Color(0xFFA2B754)
 val standingsBarHigh = Color(0xFFFFEC18)
+
+/*
+ * The onboarding accents.
+ *
+ * The mock-up marks key words in green, Bluetooth in blue, "bothering" in red and "leaderboards"
+ * in yellow. Each has a darker light-theme value and a lighter dark-theme value, so the highlights
+ * stay readable on cream and on forest green alike.
+ */
+val onboardingGreenLight = Color(0xFF6FB62E)
+val onboardingGreenDark = Color(0xFFA8D96B)
+val onboardingDotInactiveLight = Color(0xFF5E6B3A)
+val onboardingDotInactiveDark = Color(0xFF61764A)
+val onboardingBlueLight = Color(0xFF2E9BD6)
+val onboardingBlueDark = Color(0xFF78C4EE)
+val onboardingRedLight = Color(0xFFD33F3F)
+val onboardingRedDark = Color(0xFFFF8A80)
+val onboardingYellowLight = Color(0xFFD2BE1E)
+val onboardingYellowDark = Color(0xFFF2E85C)
