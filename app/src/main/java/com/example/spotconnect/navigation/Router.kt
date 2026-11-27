@@ -24,6 +24,10 @@ import com.example.spotconnect.ui.social.SocialScreen
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.example.spotconnect.ui.home.HomeRoute as HomeScreenRoute
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import com.example.spotconnect.provider.LocalAppServices
 
 /**
  * The app's routing, and the only `NavHost` in the app.
@@ -53,9 +57,16 @@ import com.example.spotconnect.ui.home.HomeRoute as HomeScreenRoute
 fun Router(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     val navigator = rememberNavigator(navController)
-    val section = sectionFor(navigator.currentDestination())
+    val destination = navigator.currentDestination()
+    val section = sectionFor(destination)
     val chrome = chromeFor(section)
 
+    val profileRequest by LocalAppServices.current.encounterAlerts.profileRequest
+        .collectAsStateWithLifecycle()
+    val isOnHome = destination?.hasRoute<HomeRoute>() == true
+    LaunchedEffect(profileRequest, section, isOnHome) {
+        if (profileRequest != null && section == ScreenSection.MAIN && !isOnHome) navigator.selectTab(HomeRoute)
+    }
     // Signing out is asked for twice — by the profile's Log out button, and by backing out of the
     // tabs — so the work is written once and both callers use it.
     val signOut = {
