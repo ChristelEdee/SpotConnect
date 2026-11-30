@@ -12,9 +12,11 @@ import com.example.spotconnect.data.local.StandingsPeriod
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.ui.social.FriendUpdate
 import com.example.spotconnect.ui.social.SocialStanding
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** One day's group of friends' updates: the heading and what happened on it. */
@@ -29,25 +31,27 @@ data class FriendUpdateDay(
  * @property period the stretch of time the standings cover, picked with the chips.
  * @property standings everyone in the standings, most steps first.
  * @property updateDays the friends' updates, grouped by day, newest first.
- * @property cheered the ids of the updates the user has cheered.
  */
 data class SocialUiState(
     val period: StandingsPeriod = StandingsPeriod.TODAY,
     val standings: List<SocialStanding> = emptyList(),
     val updateDays: List<FriendUpdateDay> = emptyList(),
-    val cheered: Set<String> = emptySet(),
+    val isLoading: Boolean = false,
+    val error: String? = null,
 ) {
     /** True when there is somebody besides the user to compete with. */
     val hasFriends: Boolean
         get() = standings.any { !it.isSelf }
 
+    val availableStandings: List<SocialStanding> get() = standings.filter { it.hasActivity }
+
     /** Who has the most steps, or null when nobody is in the standings. */
     val leader: SocialStanding?
-        get() = standings.firstOrNull()
+        get() = availableStandings.firstOrNull()
 
     /** How many steps the leader is ahead of second place; 0 with fewer than two people. */
     val leadBy: Int
-        get() = if (standings.size < 2) 0 else standings[0].steps - standings[1].steps
+        get() = if (availableStandings.size < 2) 0 else availableStandings[0].steps - availableStandings[1].steps
 }
 
 /**
@@ -57,7 +61,7 @@ data class SocialUiState(
  * layout can be previewed with fixed data and this can be tested without Compose. Changing the
  * period asks [source] for that period's standings; the updates do not depend on it.
  *
- * Cheers are kept here only: there is nowhere to send them yet, so they last as long as the screen.
+ * Updates and standings come from real cached daily summaries; there is no local-only cheer state.
  *
  * @param source the standings and the updates to show.
  * @param session who is signed in; signed out means an empty screen rather than a stale one.
@@ -66,29 +70,44 @@ class SocialViewModel(
     private val source: SocialDataSource,
     private val session: SessionProvider,
 ) : ViewModel() {
-    var uiState by mutableStateOf(SocialUiState())
+    var uiState by mutableStateOf(SocialUiState(isLoading = true))
         private set
 
     private val period = MutableStateFlow(StandingsPeriod.TODAY)
 
+    private val retries = MutableStateFlow(0)
+
     init {
         viewModelScope.launch {
-            session.userIdFlow.collectLatest { userId ->
+            combine(session.userIdFlow, retries) { userId, _ -> userId }.collectLatest { userId ->
                 // A different account never inherits the previous one's friends, not even for a frame.
-                uiState = SocialUiState(period = period.value)
+                uiState = SocialUiState(period = period.value, isLoading = userId != null)
                 if (userId == null) return@collectLatest
 
                 coroutineScope {
                     launch {
-                        period.collectLatest { selected ->
-                            source.watchStandings(userId, selected).collect { standings ->
-                                uiState = uiState.copy(standings = rankStandings(standings))
+                        try {
+                            period.collectLatest { selected ->
+                                uiState = uiState.copy(period = selected, standings = emptyList(), isLoading = true)
+                                source.watchStandings(userId, selected).collect { standings ->
+                                    uiState = uiState.copy(standings = rankStandings(standings), isLoading = false)
+                                }
                             }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            uiState = uiState.copy(isLoading = false, error = "Progress could not be loaded. Please try again.")
                         }
                     }
                     launch {
-                        source.watchFriendUpdates(userId).collect { updates ->
-                            uiState = uiState.copy(updateDays = groupUpdatesByDay(updates))
+                        try {
+                            source.watchFriendUpdates(userId).collect { updates ->
+                                uiState = uiState.copy(updateDays = groupUpdatesByDay(updates))
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            uiState = uiState.copy(error = "Friends' updates could not be loaded. Please try again.")
                         }
                     }
                 }
@@ -102,23 +121,23 @@ class SocialViewModel(
         uiState = uiState.copy(period = value)
     }
 
-    /** Cheers the update with [id], or takes the cheer back if it was already given. */
-    fun toggleCheer(id: String) {
-        val cheered = uiState.cheered
-        uiState = uiState.copy(cheered = if (id in cheered) cheered - id else cheered + id)
+    /** Restarts cache observations after a read failure. */
+    fun retry() {
+        retries.value += 1
     }
 }
 
 /** [standings] as bars, most steps first; ties keep the order they arrived in. */
 internal fun rankStandings(standings: List<StandingSummary>): List<SocialStanding> =
     standings
-        .sortedByDescending { it.steps }
+        .sortedWith(compareByDescending<StandingSummary> { it.hasActivity }.thenByDescending { it.steps })
         .map {
             SocialStanding(
                 userId = it.userId,
                 displayName = it.displayName ?: UNKNOWN_NAME,
                 steps = it.steps,
                 isSelf = it.isSelf,
+                hasActivity = it.hasActivity,
             )
         }
 

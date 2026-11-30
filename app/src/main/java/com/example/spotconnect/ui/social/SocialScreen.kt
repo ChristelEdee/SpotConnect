@@ -23,7 +23,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.spotconnect.R
-import com.example.spotconnect.data.local.SampleSocialDataSource
+import com.example.spotconnect.data.local.RoomSocialDataSource
 import com.example.spotconnect.layout.LocalTopBarInset
 import com.example.spotconnect.provider.LocalAppServices
 import com.example.spotconnect.ui.viewmodels.FriendRequestsViewModel
@@ -64,7 +64,7 @@ fun SocialScreen(
                     state = viewModel.uiState,
                     modifier = Modifier.weight(1f),
                     onPeriodSelect = viewModel::selectPeriod,
-                    onCheerClick = viewModel::toggleCheer,
+                    onRetry = viewModel::retry,
                 )
             } else {
                 FriendRequestsContent(
@@ -83,8 +83,7 @@ fun SocialScreen(
 /**
  * Builds the Social ViewModel with the signed-in session from [LocalAppServices].
  *
- * The standings and updates are sample data for now ([SampleSocialDataSource] says why); swapping in
- * a real source is a change to this function only.
+ * The standings and updates come from the Room cache populated by the shared activity sync.
  */
 @Composable
 private fun socialViewModel(): SocialViewModel {
@@ -94,7 +93,7 @@ private fun socialViewModel(): SocialViewModel {
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    SocialViewModel(SampleSocialDataSource(), services.session) as T
+                    SocialViewModel(RoomSocialDataSource(services), services.session) as T
             }
         }
     return viewModel(factory = factory)
