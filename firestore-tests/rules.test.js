@@ -19,7 +19,7 @@ beforeAll(async () => {
     projectId: 'spotconnect-rules-test',
     firestore: { rules: RULES },
   });
-});
+}, 30000); // Cold emulator startup and rule compilation can exceed Jest's five-second default.
 
 afterAll(async () => {
   await testEnv.cleanup();
@@ -133,6 +133,91 @@ describe('daily activity', () => {
     });
     await assertFails(getDoc(doc(asUser(BOB), 'users', ALICE, 'dailyActivity', '2026-11-25')));
     await assertFails(setDoc(doc(asUser(BOB), 'users', ALICE, 'dailyActivity', '2026-11-25'), day));
+  });
+});
+
+describe('shared social activity', () => {
+  const date = '2026-11-30';
+  const day = () => ({ date, steps: 8150, stepGoal: 10000, updatedAt: serverTimestamp() });
+  const summary = (db) => doc(db, 'users', ALICE, 'socialActivity', date);
+  async function seedRelationship(status = 'ACCEPTED', reverse = false) {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(summary(context.firestore()), day());
+      const requesterId = reverse ? BOB : ALICE;
+      const receiverId = reverse ? ALICE : BOB;
+      await setDoc(doc(context.firestore(), 'friendships', `${requesterId}_${receiverId}`), {
+        requesterId, receiverId, status, createdAt: 1700000000000,
+      });
+    });
+  }
+
+  test('owners can publish and read their own summary', async () => {
+    await assertSucceeds(setDoc(summary(asUser(ALICE)), day()));
+    expect((await assertSucceeds(getDoc(summary(asUser(ALICE))))).data().steps).toBe(8150);
+  });
+
+  test.each([false, true])('accepted friends can read and query summaries, reverse=%s', async (reverse) => {
+    await seedRelationship('ACCEPTED', reverse);
+    await assertSucceeds(getDoc(summary(asUser(BOB))));
+    const days = query(collection(asUser(BOB), 'users', ALICE, 'socialActivity'),
+      where('__name__', '>=', date), where('__name__', '<=', date));
+    expect((await assertSucceeds(getDocs(days))).size).toBe(1);
+    await assertFails(setDoc(summary(asUser(BOB)), day()));
+    await assertFails(deleteDoc(summary(asUser(BOB))));
+  });
+
+  test.each(['PENDING', 'DECLINED'])('%s relationships do not grant access', async (status) => {
+    await seedRelationship(status);
+    await assertFails(getDoc(summary(asUser(BOB))));
+  });
+
+  test('strangers and signed-out users cannot read a summary', async () => {
+    await seedRelationship();
+    await assertFails(getDoc(summary(asUser('carol'))));
+    await assertFails(getDoc(summary(asGuest())));
+  });
+
+  test('an unrelated accepted relationship cannot grant access through a misleading document id', async () => {
+    await seedRelationship();
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'friendships', `${ALICE}_${BOB}`), {
+        requesterId: 'carol', receiverId: 'dan', status: 'ACCEPTED', createdAt: 1700000000000,
+      });
+    });
+    await assertFails(getDoc(summary(asUser(BOB))));
+  });
+
+  test.each([false, true])('a block revokes reads in either direction, reverse=%s', async (reverse) => {
+    await seedRelationship();
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const blockerId = reverse ? BOB : ALICE;
+      const blockedId = reverse ? ALICE : BOB;
+      await setDoc(doc(context.firestore(), 'blocks', `${blockerId}_${blockedId}`), {
+        blockerId, blockedId, createdAt: 1700000000000,
+      });
+    });
+    await assertFails(getDoc(summary(asUser(BOB))));
+    await assertSucceeds(getDoc(summary(asUser(ALICE))));
+  });
+
+  test('ending a friendship revokes reads', async () => {
+    await seedRelationship();
+    await assertSucceeds(getDoc(summary(asUser(BOB))));
+    await assertSucceeds(deleteDoc(doc(asUser(ALICE), 'friendships', `${ALICE}_${BOB}`)));
+    await assertFails(getDoc(summary(asUser(BOB))));
+  });
+
+  test('extra private fields and invalid totals cannot be published', async () => {
+    await assertFails(setDoc(summary(asUser(ALICE)), { ...day(), activeMinutes: 30 }));
+    await assertFails(setDoc(summary(asUser(ALICE)), { ...day(), steps: -1 }));
+    await assertFails(setDoc(summary(asUser(ALICE)), { ...day(), steps: 1.5 }));
+    await assertFails(setDoc(summary(asUser(ALICE)), { ...day(), stepGoal: 0 }));
+    await assertFails(setDoc(summary(asUser(ALICE)), { ...day(), date: '2026-11-29' }));
+  });
+
+  test('accepted friends still cannot read private daily activity', async () => {
+    await seedRelationship();
+    await assertFails(getDoc(doc(asUser(BOB), 'users', ALICE, 'dailyActivity', date)));
   });
 });
 

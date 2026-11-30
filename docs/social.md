@@ -40,24 +40,41 @@ Router
 - **Empty states**: "No Spots to compete with yet" when the user has no friends in the standings, and
   "No updates from your Spots yet" when there are no updates. Signed out shows both.
 
-## Why it shows sample data
+## Daily progress sharing decision
 
-The standings need friends' step totals, and the app cannot read them yet: `dailyActivity` is not
-synced, and `firestore.rules` only lets its owner read it (see [firestore-schema.md](firestore-schema.md)).
-Until that changes, `SocialScreen` builds the ViewModel with `SampleSocialDataSource`, which returns
-fixed people and updates.
+Daily progress uses a dedicated `users/{uid}/socialActivity/{yyyy-MM-dd}` summary.
+The summary contains only `date`, `steps`, `stepGoal`, and the server `updatedAt`
+timestamp. The owner id comes from the path. Private `dailyActivity` records keep
+owner-only access; active minutes, raw sensor readings, and encounters are not
+included in the shared summary.
 
-Making it real needs, in order:
+This is a rule change for a new summary collection, rather than copying each day's
+numbers onto every friendship document. One owner-written summary serves every
+accepted friend and supports the existing Today, This week, and This month chips.
+Weeks use Monday as their start; dates represent the publishing phone's local day.
 
-1. Sync each user's daily totals to `users/{uid}/dailyActivity/{date}`.
-2. Let accepted friends read those documents in `firestore.rules`.
-3. Write a Room-backed `SocialDataSource` that joins `friendships.watchFriends(uid)`, the friends'
-   daily totals and `users.watchUsers(ids)` for the names, and emits updates from the same data.
-   Blocked users need no extra filter there: blocking deletes the friendship in both directions
-   (`BlockFilteringTest` checks it), so a blocked person is never in `watchFriends`.
-4. Swap it in for `SampleSocialDataSource` in `socialViewModel()` in `SocialScreen.kt`.
+Only the owner may publish, change, or delete a summary. Accepted friends may read
+summaries when there is no block in either direction. Pending or declined requests,
+strangers, and signed-out users cannot read them. Ending the friendship or creating
+a block revokes subsequent server reads. Already downloaded data cannot be recalled;
+the client must also stop observing and hide cached rows when access is lost.
 
-Nothing in the ViewModel, the content or the tests changes for that: they only see `SocialDataSource`.
+`SharedDailyActivityDocument` validates the shape of summaries before displaying
+or writing them. `SharedDailyActivityRemoteSource` writes a server update time and
+observes a bounded date range for a single user. Range queries use document IDs,
+so they do not need another composite index.
+
+### Implementation checkpoints
+
+The first commit adds this sharing contract, its remote source, and security tests.
+The running Social screen still uses `SampleSocialDataSource` at this point.
+The next commits will publish the signed-in user's daily totals, cache friends'
+summaries, replace the sample source, and hide Cheer until a persisted cheer feature
+exists. No activity or rules are deployed by this first commit.
+
+Cloud testing requires deployment of the reviewed rules with
+`firebase deploy --only firestore:rules`. Local rules tests use the emulator and do
+not change the live project.
 
 ## Tests
 
