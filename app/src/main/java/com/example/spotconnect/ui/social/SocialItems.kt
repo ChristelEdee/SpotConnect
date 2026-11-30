@@ -19,12 +19,13 @@ data class SocialStanding(
     val displayName: String,
     val steps: Int,
     val isSelf: Boolean,
+    val hasActivity: Boolean = true,
 )
 
 /**
  * One friend's update in the list under the standings.
  *
- * @property id the update's id, used as the list key and to remember a cheer.
+ * @property id the update's stable list key.
  * @property displayName the friend's name, or "Someone" while the profile hasn't synced.
  * @property kind what happened; it decides the sentence and what [amount] means.
  * @property dateLabel the day heading this update sits under, written day-month-year.

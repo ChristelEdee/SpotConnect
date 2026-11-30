@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -49,14 +51,14 @@ import com.example.spotconnect.ui.viewmodels.rankStandings
  * the friends' updates grouped by day.
  *
  * @param onPeriodSelect reports a tap on one of the period chips.
- * @param onCheerClick reports a tap on an update's cheer button, with the update's id.
+ * @param onRetry retries a failed cache observation.
  */
 @Composable
 fun SocialContent(
     state: SocialUiState,
     modifier: Modifier = Modifier,
     onPeriodSelect: (StandingsPeriod) -> Unit = {},
-    onCheerClick: (String) -> Unit = {},
+    onRetry: () -> Unit = {},
 ) {
     val topBarInset = LocalTopBarInset.current
     Box(modifier = modifier.fillMaxSize()) {
@@ -79,14 +81,25 @@ fun SocialContent(
                 )
             }
 
-            if (state.hasFriends) {
+            if (state.isLoading) {
+                item(key = "loading") { CircularProgressIndicator() }
+            }
+            state.error?.let { error ->
+                item(key = "error") {
+                    Text(error, color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = onRetry) { Text(stringResource(R.string.requests_retry)) }
+                }
+            }
+            if (state.availableStandings.any { !it.isSelf }) {
                 item(key = "chart") {
-                    StandingsChart(standings = state.standings, modifier = Modifier.padding(top = 8.dp))
+                    StandingsChart(standings = state.availableStandings, modifier = Modifier.padding(top = 8.dp))
                 }
                 item(key = "leader") {
                     LeaderText(state = state)
                 }
-            } else {
+            } else if (state.hasFriends) {
+                item(key = "waiting") { EmptyText(stringResource(R.string.social_waiting_activity)) }
+            } else if (!state.isLoading && state.error == null) {
                 item(key = "no-friends") {
                     EmptyText(text = stringResource(R.string.social_no_friends))
                 }
@@ -100,7 +113,7 @@ fun SocialContent(
                 )
             }
 
-            if (state.updateDays.isEmpty()) {
+            if (state.updateDays.isEmpty() && !state.isLoading && state.error == null) {
                 item(key = "no-updates") {
                     EmptyText(text = stringResource(R.string.social_no_updates))
                 }
@@ -112,8 +125,6 @@ fun SocialContent(
                     items(items = day.updates, key = { it.id }) { update ->
                         FriendUpdateCard(
                             update = update,
-                            cheered = update.id in state.cheered,
-                            onCheerClick = { onCheerClick(update.id) },
                         )
                     }
                 }
@@ -217,7 +228,6 @@ private fun SocialContentPreview() {
                     SocialUiState(
                         standings = rankStandings(previewStandings),
                         updateDays = groupUpdatesByDay(previewUpdates),
-                        cheered = setOf("2"),
                     ),
             )
         }
@@ -230,6 +240,31 @@ private fun SocialContentNoFriendsPreview() {
     SpotConnectTheme {
         Surface {
             SocialContent(state = SocialUiState(standings = rankStandings(previewStandings.filter { it.isSelf })))
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SocialContentWaitingPreview() {
+    SpotConnectTheme {
+        Surface {
+            SocialContent(
+                state =
+                    SocialUiState(
+                        standings = rankStandings(listOf(StandingSummary("friend", "Eli", 0, false, hasActivity = false))),
+                    ),
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SocialContentErrorPreview() {
+    SpotConnectTheme {
+        Surface {
+            SocialContent(state = SocialUiState(error = "Progress could not be loaded. Please try again."))
         }
     }
 }

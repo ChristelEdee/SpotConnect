@@ -11,9 +11,9 @@ real friends. It follows the same split as [history.md](history.md); the routing
 | Entry point | `ui/social/SocialScreen.kt` | no, apart from the ViewModel it creates | the data source changes |
 | Content | `ui/social/SocialContent.kt` | no | the layout changes |
 | Chart | `ui/social/StandingsChart.kt` | no | the bars change |
-| Update card | `ui/social/FriendUpdateCard.kt` | no | a card's look or its cheer button changes |
-| State and work | `ui/viewmodels/SocialScreenViewModel.kt` | yes | the ranking, the grouping or the cheers change |
-| Data access | `data/local/SocialDataSource.kt` | no | where the standings and updates come from changes |
+| Update card | `ui/social/FriendUpdateCard.kt` | no | a card's look changes |
+| State and work | `ui/viewmodels/SocialScreenViewModel.kt` | yes | the ranking or grouping changes |
+| Data access | `data/local/RoomSocialDataSource.kt` | no | where the standings and updates come from changes |
 | Row models | `ui/social/SocialItems.kt` | — | a bar or an update shows something new |
 
 ```
@@ -34,9 +34,8 @@ Router
   and labelled "You". A screen reader hears the ranking as one sentence.
 - **Leader line**: who is ahead and by how many steps over second place, or "It's a tie" when the
   top two are level.
-- **Friends' updates**: walked steps, reached their step goal, or met new Spots, grouped by day with
-  the same heading as History. The cheer button toggles; cheers live in the ViewModel only, because
-  there is nowhere to send them yet.
+- **Friends' updates**: daily walked steps and reached step goals, grouped by day with
+  the same heading as History. Cheer is hidden until a backend action exists.
 - **Empty states**: "No Spots to compete with yet" when the user has no friends in the standings, and
   "No updates from your Spots yet" when there are no updates. Signed out shows both.
 
@@ -91,11 +90,23 @@ Room migration 6 → 7 adds the summary cache without changing existing activity
 pending writes. Cloud acknowledgements delete a pending write only if its revision
 still matches, so an upload cannot discard a newer daily total queued during it.
 
-### Implementation checkpoints
+### Screen data
 
-The sharing contract and synchronization layer are now in place. The running
-Social screen still uses `SampleSocialDataSource`; the next commit replaces it with
-cached real summaries and hides Cheer until a persisted cheer feature exists.
+`RoomSocialDataSource` observes accepted, unblocked friends, cached profiles and shared
+summaries. The owner's standings use private local daily totals. Aggregation runs off
+the main thread. Period chips select today, Monday through today, or month start
+through today. The feed covers the synchronized window independently of the chips.
+
+A friend without a summary is excluded from the chart rather than assigned an invented
+zero. A waiting message appears when no friends have shared progress for the period.
+An actual zero-step summary is a valid standing. Offline totals use cached days and
+may lag behind current progress. Loading and local read failures have separate states
+with a retry action.
+
+Feed entries are daily snapshots with stable person/date/kind keys, so totals update
+in place. Their dates are local calendar days, not exact activity timestamps. No
+encounter information is published or inferred. Sample people exist only in previews.
+
 No rules have been deployed by these changes.
 
 Cloud testing requires deployment of the reviewed rules with
@@ -105,5 +116,10 @@ not change the live project.
 ## Tests
 
 `SocialViewModelTest` drives the ViewModel with a fake source and session: signed out, ranking and
-the lead, a user with no friends, switching periods, grouping updates by day, toggling a cheer, and
-signing out clearing everything.
+the lead, a user with no friends, switching periods, grouping updates by day, missing summaries,
+retrying failed reads, and signing out clearing everything.
+
+`RoomSocialDataSourceTest` covers period boundaries, totals, viewer/friend isolation,
+daily goal snapshots, friend removal and overflow. Compose tests cover the layout and
+absence of the unsupported Cheer action. Device tests require an emulator or phone;
+compiling their APK does not execute them.

@@ -24,6 +24,7 @@
     <string name="social_standing_description">%1$d. %2$s, %3$s steps</string>
     <string name="social_no_friends">No Spots to compete with yet. Add the people you meet from History.</string>
     <string name="social_no_updates">No updates from your Spots yet.</string>
+    <string name="social_waiting_activity">Your friends have not shared progress for this period yet.</string>
     <string name="social_update_walked">%1$s walked %2$s steps!</string>
     <string name="social_update_goal">%1$s reached their %2$s step goal!</string>
     <plurals name="social_update_met">

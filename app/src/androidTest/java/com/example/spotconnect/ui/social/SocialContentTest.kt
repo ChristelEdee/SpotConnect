@@ -2,8 +2,6 @@ package com.example.spotconnect.ui.social
 
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -60,23 +58,12 @@ class SocialContentTest {
     }
 
     @Test
-    fun aCheerReportsTheUpdateAndShowsAsGiven() {
-        val cheered = mutableListOf<String>()
+    fun updatesDisplayWithoutAnUnimplementedCheerAction() {
         rule.setContent {
-            SpotConnectTheme {
-                Surface {
-                    SocialContent(
-                        SocialUiState(updateDays = groupUpdatesByDay(updates), cheered = setOf("u1")),
-                        onCheerClick = { cheered += it },
-                    )
-                }
-            }
+            SpotConnectTheme { Surface { SocialContent(SocialUiState(updateDays = groupUpdatesByDay(updates))) } }
         }
-
         rule.onNodeWithText("John walked 6,500 steps!").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Cheer for John").assertIsOn().performClick()
-
-        assertEquals(listOf("u1"), cheered)
+        rule.onNodeWithContentDescription("Cheer for John").assertDoesNotExist()
     }
 
     @Test
@@ -85,14 +72,5 @@ class SocialContentTest {
 
         rule.onNodeWithText("No Spots to compete with yet", substring = true).assertIsDisplayed()
         rule.onNodeWithText("No updates from your Spots yet.").assertIsDisplayed()
-    }
-
-    @Test
-    fun anUpdateNotCheeredYetIsOff() {
-        rule.setContent {
-            SpotConnectTheme { Surface { SocialContent(SocialUiState(updateDays = groupUpdatesByDay(updates))) } }
-        }
-
-        rule.onNodeWithContentDescription("Cheer for John").assertIsOff()
     }
 }

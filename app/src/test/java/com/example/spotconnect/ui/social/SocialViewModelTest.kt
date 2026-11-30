@@ -3,7 +3,6 @@ package com.example.spotconnect.ui.social
 import androidx.lifecycle.ViewModelStore
 import com.example.spotconnect.data.local.FriendUpdateKind
 import com.example.spotconnect.data.local.FriendUpdateSummary
-import com.example.spotconnect.data.local.SampleSocialDataSource
 import com.example.spotconnect.data.local.SocialDataSource
 import com.example.spotconnect.data.local.StandingSummary
 import com.example.spotconnect.data.local.StandingsPeriod
@@ -14,7 +13,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -122,43 +120,43 @@ class SocialViewModelTest {
         }
 
     @Test
-    fun cheeringTwiceTakesTheCheerBack() =
+    fun failedReadCanBeRetried() =
         runTest(dispatcher) {
+            source.failStandings = true
             val viewModel = viewModel()
             advanceUntilIdle()
+            assertTrue(viewModel.uiState.error != null)
+            assertFalse(viewModel.uiState.isLoading)
 
-            viewModel.toggleCheer("1")
-            assertEquals(setOf("1"), viewModel.uiState.cheered)
-
-            viewModel.toggleCheer("1")
-            assertTrue(viewModel.uiState.cheered.isEmpty())
+            source.failStandings = false
+            viewModel.retry()
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.error)
+            assertTrue(viewModel.uiState.hasFriends)
         }
 
     @Test
-    fun signingOutClearsTheScreenAndTheCheers() =
+    fun missingSummariesKeepFriendsWithoutInventingAStanding() =
+        runTest(dispatcher) {
+            source.standings = listOf(StandingSummary("b", "Eli", 0, false, hasActivity = false))
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.hasFriends)
+            assertTrue(viewModel.uiState.availableStandings.isEmpty())
+            assertNull(viewModel.uiState.leader)
+        }
+
+    @Test
+    fun signingOutClearsTheScreen() =
         runTest(dispatcher) {
             val viewModel = viewModel()
             advanceUntilIdle()
-            viewModel.toggleCheer("1")
 
             session.ids.value = null
             advanceUntilIdle()
 
             assertTrue(viewModel.uiState.standings.isEmpty())
             assertTrue(viewModel.uiState.updateDays.isEmpty())
-            assertTrue(viewModel.uiState.cheered.isEmpty())
-        }
-
-    @Test
-    fun sampleSourceIncludesTheUserAndScalesWithThePeriod() =
-        runTest(dispatcher) {
-            val sample = SampleSocialDataSource(now = { TODAY })
-
-            val today = sample.watchStandings("me", StandingsPeriod.TODAY).first()
-            val month = sample.watchStandings("me", StandingsPeriod.THIS_MONTH).first()
-
-            assertEquals(1, today.count { it.isSelf && it.userId == "me" })
-            assertTrue(month.sumOf { it.steps } > today.sumOf { it.steps })
         }
 
     private class FakeSession : SessionProvider {
@@ -169,6 +167,7 @@ class SocialViewModelTest {
 
     private class FakeSource : SocialDataSource {
         val standingReads = mutableListOf<StandingsPeriod>()
+        var failStandings = false
 
         var standings =
             listOf(
@@ -182,6 +181,7 @@ class SocialViewModelTest {
             period: StandingsPeriod,
         ): Flow<List<StandingSummary>> {
             standingReads += period
+            if (failStandings) error("Read failed")
             return flowOf(standings)
         }
 
