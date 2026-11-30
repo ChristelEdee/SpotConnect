@@ -8,6 +8,7 @@ import com.example.spotconnect.data.local.CacheMirror
 import com.example.spotconnect.data.local.DailyActivityRepository
 import com.example.spotconnect.data.local.EncounterRepository
 import com.example.spotconnect.data.local.FriendshipRepository
+import com.example.spotconnect.data.local.SharedDailyActivityRepository
 import com.example.spotconnect.data.local.UserRepository
 import com.example.spotconnect.data.remote.ReportRemoteSource
 import com.example.spotconnect.data.remote.UserRemoteSource
@@ -42,6 +43,9 @@ interface AppServices {
 
     /** The daily steps, active minutes, and people met. */
     val dailyActivity: DailyActivityRepository
+
+    /** Viewer-scoped daily summaries, published by owners and downloaded for accepted friends. */
+    val sharedActivity: SharedDailyActivityRepository
 
     /** Friend requests, accepted friends, and who may not be seen. */
     val friendships: FriendshipRepository
