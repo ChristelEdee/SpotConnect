@@ -41,6 +41,7 @@ class DataSyncer(
     private val blocks: BlockRemoteSource,
     private val tokens: BluetoothTokenRemoteSource,
     private val writeQueue: WriteQueue,
+    private val sharedActivity: SharedActivitySyncer,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     private var jobs: List<Job> = emptyList()
@@ -67,6 +68,7 @@ class DataSyncer(
 
         jobs =
             listOf(
+                collect("shared activity") { sharedActivity.run(userId) },
                 // Drain what this user changed, and keep retrying while signed in. A flush that
                 // fails leaves its changes queued and is tried again on the next pass.
                 collect("writes") {

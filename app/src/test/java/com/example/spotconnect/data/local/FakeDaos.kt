@@ -132,6 +132,26 @@ internal class FakePendingWriteDao : PendingWriteDao {
     override suspend fun delete(write: PendingWrite) {
         rows.remove(write)
     }
+
+    override suspend fun deleteIfUnchanged(
+        collection: String,
+        documentId: String,
+        relatedId: String,
+        userId: String,
+        operation: PendingOperation,
+        queuedAt: Long,
+    ): Int {
+        val before = rows.size
+        rows.removeAll {
+            it.collection == collection &&
+                it.documentId == documentId &&
+                it.relatedId == relatedId &&
+                it.userId == userId &&
+                it.operation == operation &&
+                it.queuedAt == queuedAt
+        }
+        return before - rows.size
+    }
 }
 
 internal class FakeFriendshipDao : FriendshipDao {

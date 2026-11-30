@@ -8,13 +8,16 @@ import com.example.spotconnect.data.local.FriendshipDao
 import com.example.spotconnect.data.local.PendingOperation
 import com.example.spotconnect.data.local.PendingWrite
 import com.example.spotconnect.data.local.PendingWriteDao
+import com.example.spotconnect.data.local.SharedDailyActivityDao
 import com.example.spotconnect.data.local.SyncCollection
 import com.example.spotconnect.data.local.UserDao
 import com.example.spotconnect.data.remote.BlockRemoteSource
 import com.example.spotconnect.data.remote.BluetoothTokenRemoteSource
 import com.example.spotconnect.data.remote.EncounterRemoteSource
 import com.example.spotconnect.data.remote.FriendshipRemoteSource
+import com.example.spotconnect.data.remote.SharedDailyActivityRemoteSource
 import com.example.spotconnect.data.remote.UserRemoteSource
+import kotlinx.coroutines.CancellationException
 
 /**
  * Sends the queued local changes to Firestore, oldest first.
@@ -39,6 +42,8 @@ class WriteQueue(
     private val remoteFriendships: FriendshipRemoteSource,
     private val remoteBlocks: BlockRemoteSource,
     private val remoteTokens: BluetoothTokenRemoteSource,
+    private val sharedActivityDao: SharedDailyActivityDao,
+    private val remoteSharedActivity: SharedDailyActivityRemoteSource,
 ) {
     /**
      * Sends everything the signed-in user queued and returns how many changes reached the cloud.
@@ -50,8 +55,16 @@ class WriteQueue(
         var sent = 0
         for (write in pendingWriteDao.allForUser(userId)) {
             val pushed = runCatching { push(write) }
+            (pushed.exceptionOrNull() as? CancellationException)?.let { throw it }
             if (pushed.isSuccess) {
-                pendingWriteDao.delete(write)
+                pendingWriteDao.deleteIfUnchanged(
+                    write.collection,
+                    write.documentId,
+                    write.relatedId,
+                    write.userId,
+                    write.operation,
+                    write.queuedAt,
+                )
                 sent++
             } else {
                 // One failed change must not block the rest: the next flush retries it.
@@ -68,6 +81,13 @@ class WriteQueue(
             SyncCollection.FRIENDSHIPS -> pushFriendship(write)
             SyncCollection.BLOCKS -> pushBlock(write)
             SyncCollection.TOKENS -> pushToken(write)
+            SyncCollection.SOCIAL_ACTIVITY -> {
+                check(write.operation == PendingOperation.UPSERT && write.documentId == write.userId)
+                val summary =
+                    sharedActivityDao.get(write.userId, write.userId, write.relatedId)
+                        ?: error("Queued daily summary is missing.")
+                remoteSharedActivity.save(summary.summary())
+            }
             null -> error("Unknown collection ${write.collection}")
         }
     }

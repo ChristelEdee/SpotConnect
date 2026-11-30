@@ -17,8 +17,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         Block::class,
         PendingWrite::class,
         PendingSighting::class,
+        CachedSharedDailyActivity::class,
     ],
-    version = 6,
+    version = 7,
     // Schema JSON export is off until a schema directory is configured in the Gradle build.
     exportSchema = false,
 )
@@ -39,7 +40,21 @@ abstract class SpotConnectDatabase : RoomDatabase() {
 
     abstract fun pendingSightingDao(): PendingSightingDao
 
+    abstract fun sharedDailyActivityDao(): SharedDailyActivityDao
+
     companion object {
+        /** Adds a viewer-scoped cache without altering private activity or queued writes. */
+        val MIGRATION_6_7 =
+            object : Migration(6, 7) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `shared_daily_activity` (" +
+                            "`viewerId` TEXT NOT NULL, `userId` TEXT NOT NULL, `date` TEXT NOT NULL, " +
+                            "`steps` INTEGER NOT NULL, `stepGoal` INTEGER NOT NULL, PRIMARY KEY(`viewerId`, `userId`, `date`))",
+                    )
+                }
+            }
+
         // Version 2 adds the tables for the rest of the data model: User, BluetoothToken and Block.
         // Only new tables and indices are created, so no existing data has to be copied.
         val MIGRATION_1_2 =

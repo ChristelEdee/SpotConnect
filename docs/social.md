@@ -64,13 +64,39 @@ or writing them. `SharedDailyActivityRemoteSource` writes a server update time a
 observes a bounded date range for a single user. Range queries use document IDs,
 so they do not need another composite index.
 
+### Sync and offline cache
+
+`SharedActivitySyncer` runs inside the signed-in user's existing `DataSyncer` job.
+It observes private daily totals and the owner's profile goal, then atomically saves
+changed shared summaries and their pending writes in Room. There is one queued
+intent per owner/day; the existing write queue coalesces changes and drains about
+once a minute while the app is open. It also backfills available local days in the
+current month and any earlier days needed for the current Monday-based week.
+
+Today uses the current goal. Already-published past days keep their captured goal.
+For a historical day first published after this feature is enabled, the current
+profile goal is the only goal available and is used for that first summary.
+
+Friend listeners follow accepted friendships minus blocks in either direction.
+Their cache is scoped by viewer id, person id and date; a second account cannot
+read the first viewer's downloaded rows through the repository query. Removing or
+blocking a friend stops their listener and clears that viewer's cached summaries.
+A permission-denied response also clears the affected cache. Temporary network
+failures retain previously downloaded data and retry every 30 seconds. Date windows
+are rechecked once a minute so a screen left open overnight can cross day, week and
+month boundaries. Friends' cache is pruned to that window; owner summaries waiting
+to upload are retained.
+
+Room migration 6 → 7 adds the summary cache without changing existing activity or
+pending writes. Cloud acknowledgements delete a pending write only if its revision
+still matches, so an upload cannot discard a newer daily total queued during it.
+
 ### Implementation checkpoints
 
-The first commit adds this sharing contract, its remote source, and security tests.
-The running Social screen still uses `SampleSocialDataSource` at this point.
-The next commits will publish the signed-in user's daily totals, cache friends'
-summaries, replace the sample source, and hide Cheer until a persisted cheer feature
-exists. No activity or rules are deployed by this first commit.
+The sharing contract and synchronization layer are now in place. The running
+Social screen still uses `SampleSocialDataSource`; the next commit replaces it with
+cached real summaries and hides Cheer until a persisted cheer feature exists.
+No rules have been deployed by these changes.
 
 Cloud testing requires deployment of the reviewed rules with
 `firebase deploy --only firestore:rules`. Local rules tests use the emulator and do

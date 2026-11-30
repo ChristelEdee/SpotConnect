@@ -17,6 +17,7 @@ import com.example.spotconnect.data.local.DailyActivityRepository
 import com.example.spotconnect.data.local.EncounterRepository
 import com.example.spotconnect.data.local.FriendshipRepository
 import com.example.spotconnect.data.local.PendingWriteDao
+import com.example.spotconnect.data.local.SharedDailyActivityRepository
 import com.example.spotconnect.data.local.SpotConnectDatabase
 import com.example.spotconnect.data.local.UserRepository
 import com.example.spotconnect.data.remote.BlockRemoteSource
@@ -24,11 +25,13 @@ import com.example.spotconnect.data.remote.BluetoothTokenRemoteSource
 import com.example.spotconnect.data.remote.EncounterRemoteSource
 import com.example.spotconnect.data.remote.FriendshipRemoteSource
 import com.example.spotconnect.data.remote.ReportRemoteSource
+import com.example.spotconnect.data.remote.SharedDailyActivityRemoteSource
 import com.example.spotconnect.data.remote.UserRemoteSource
 import com.example.spotconnect.data.remote.UsernameClaimRemoteSource
 import com.example.spotconnect.data.session.FirebaseSessionProvider
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.data.sync.DataSyncer
+import com.example.spotconnect.data.sync.SharedActivitySyncer
 import com.example.spotconnect.data.sync.SyncQueue
 import com.example.spotconnect.data.sync.WriteQueue
 import com.example.spotconnect.provider.AppServices
@@ -49,6 +52,7 @@ class SpotConnectApp :
                 SpotConnectDatabase.MIGRATION_3_4,
                 SpotConnectDatabase.MIGRATION_4_5,
                 SpotConnectDatabase.MIGRATION_5_6,
+                SpotConnectDatabase.MIGRATION_6_7,
             ).build()
     }
 
@@ -67,6 +71,7 @@ class SpotConnectApp :
     val remoteBlocks: BlockRemoteSource by lazy { BlockRemoteSource(firestore) }
 
     val remoteTokens: BluetoothTokenRemoteSource by lazy { BluetoothTokenRemoteSource(firestore) }
+    val remoteSharedActivity: SharedDailyActivityRemoteSource by lazy { SharedDailyActivityRemoteSource(firestore) }
 
     override val reports: ReportRemoteSource by lazy { ReportRemoteSource(firestore) }
 
@@ -94,6 +99,8 @@ class SpotConnectApp :
             remoteFriendships = remoteFriendships,
             remoteBlocks = remoteBlocks,
             remoteTokens = remoteTokens,
+            sharedActivityDao = db.sharedDailyActivityDao(),
+            remoteSharedActivity = remoteSharedActivity,
         )
     }
 
@@ -105,6 +112,10 @@ class SpotConnectApp :
     override val encounters: EncounterRepository by lazy { EncounterRepository(db.encounterDao(), syncQueue, db.blockDao()) }
 
     override val dailyActivity: DailyActivityRepository by lazy { DailyActivityRepository(db.dailyActivityDao()) }
+
+    override val sharedActivity: SharedDailyActivityRepository by lazy {
+        SharedDailyActivityRepository(db, syncQueue, friendships, blocks)
+    }
 
     override val blocks: BlockRepository by lazy { BlockRepository(db.blockDao(), db.friendshipDao(), syncQueue) }
 
@@ -126,6 +137,12 @@ class SpotConnectApp :
             blocks = remoteBlocks,
             tokens = remoteTokens,
             writeQueue = writeQueue,
+            sharedActivity =
+                SharedActivitySyncer(
+                    store = sharedActivity,
+                    watchRemote = remoteSharedActivity::watchBetween,
+                    onError = { userId, error -> Log.w(TAG, "Activity sync for $userId failed", error) },
+                ),
         )
     }
 

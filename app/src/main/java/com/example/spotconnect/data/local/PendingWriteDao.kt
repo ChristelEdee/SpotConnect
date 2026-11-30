@@ -27,4 +27,18 @@ interface PendingWriteDao {
     // Forget a change once the cloud has it.
     @Delete
     suspend fun delete(write: PendingWrite)
+
+    /** An acknowledgement must not remove a newer edit queued while the network write was running. */
+    @Query(
+        "DELETE FROM pending_write WHERE collection = :collection AND documentId = :documentId " +
+            "AND relatedId = :relatedId AND userId = :userId AND operation = :operation AND queuedAt = :queuedAt",
+    )
+    suspend fun deleteIfUnchanged(
+        collection: String,
+        documentId: String,
+        relatedId: String,
+        userId: String,
+        operation: PendingOperation,
+        queuedAt: Long,
+    ): Int
 }

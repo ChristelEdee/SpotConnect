@@ -12,6 +12,7 @@ enum class SyncCollection {
     FRIENDSHIPS,
     BLOCKS,
     TOKENS,
+    SOCIAL_ACTIVITY,
 }
 
 /**
