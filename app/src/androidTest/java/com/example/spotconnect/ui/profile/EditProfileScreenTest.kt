@@ -27,11 +27,13 @@ class EditProfileScreenTest {
     private val edits = mutableListOf<Pair<String, String>>()
     private var saves = 0
     private var cancels = 0
+    private val goals = mutableListOf<String>()
 
     private fun show(
         details: ProfileDetails = draft,
         isSaving: Boolean = false,
         saveError: String? = null,
+        goalInput: String = details.dailyStepGoal.toString(),
     ) {
         rule.setContent {
             SpotConnectTheme {
@@ -44,10 +46,33 @@ class EditProfileScreenTest {
                         onCancel = { cancels++ },
                         isSaving = isSaving,
                         saveError = saveError,
+                        goalInput = goalInput,
+                        onGoalChange = { goals += it },
                     )
                 }
             }
         }
+    }
+
+    @Test
+    fun invalidGoalShowsAnInlineErrorAndDisablesSave() {
+        show(goalInput = "50500")
+        rule.onNodeWithText("Choose 1,000–50,000 steps in increments of 500.").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Save changes").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun presetReportsTheChosenGoal() {
+        show()
+        rule.onNodeWithText("15k").performScrollTo().performClick()
+        assertEquals(listOf("15000"), goals)
+    }
+
+    @Test
+    fun numericFieldReportsCustomInput() {
+        show(goalInput = "")
+        rule.onNodeWithText("Goal in steps").performScrollTo().performTextInput("15500")
+        assertEquals(listOf("15500"), goals)
     }
 
     @Test
