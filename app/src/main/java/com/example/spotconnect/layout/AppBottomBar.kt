@@ -65,7 +65,9 @@ data class NavBarItemSpec(
  * [AppTopBar], so backing out of it returns to the tab that was open.
  *
  * Selection is derived from the current destination rather than kept as separate state, so the
- * highlighted tab can never disagree with the screen that is showing. Tapping the tab that is
+ * highlighted tab can never disagree with the screen that is showing. The tabs are in the same order
+ * as the tab list in `navigation/ScreenMotion.kt`, which decides where a swipe lands and which way
+ * the screens slide; a tab added or moved here has to be added or moved there too. Tapping the tab that is
  * already selected does nothing, which avoids rebuilding the screen the user is looking at.
  */
 @Composable
