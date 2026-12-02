@@ -1,8 +1,12 @@
 package com.example.spotconnect.ui.history
 
 import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -30,6 +34,11 @@ class HistoryContentTest {
         )
 
     private val events = mutableListOf<String>()
+
+    // "Friends" is both the label on a friend's card and the name of a filter chip, so each lookup
+    // says which one it means: the card's label is a button, the chip is a checkbox.
+    private val friendsOnACard = hasText("Friends") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+    private val friendsFilterChip = hasText("Friends") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)
 
     private fun show(state: HistoryUiState = HistoryUiState(days = groupByDay(encounters))) {
         rule.setContent {
@@ -65,7 +74,7 @@ class HistoryContentTest {
         show()
 
         assertEquals(2, rule.onAllNodesWithText("Add?").fetchSemanticsNodes().size)
-        rule.onNodeWithText("Friends").assertIsNotEnabled()
+        rule.onNode(friendsOnACard).assertIsNotEnabled()
 
         rule.onAllNodesWithText("Add?")[0].performClick()
         assertEquals(listOf("add:John"), events)
@@ -76,7 +85,7 @@ class HistoryContentTest {
         val pending = encounters.map { if (it.otherUserId == "u1") it.copy(isPending = true) else it }
         show(HistoryUiState(days = groupByDay(pending)))
         rule.onNodeWithText("Pending").assertIsNotEnabled()
-        rule.onNodeWithText("Friends").assertIsNotEnabled()
+        rule.onNode(friendsOnACard).assertIsNotEnabled()
         assertEquals(1, rule.onAllNodesWithText("Add?").fetchSemanticsNodes().size)
     }
 
@@ -106,7 +115,7 @@ class HistoryContentTest {
         show()
 
         rule.onNodeWithText("Search for spots").performTextInput("Jo")
-        rule.onNodeWithText("Friends").performClick()
+        rule.onNode(friendsFilterChip).performClick()
 
         assertEquals(listOf("query:Jo", "filter:${HistoryFilter.FRIENDS}"), events)
     }
