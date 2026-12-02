@@ -37,8 +37,19 @@ sealed interface StepCountStatus {
     /** Nobody is signed in, so there is no one to count the steps for. */
     data object NotSignedIn : StepCountStatus
 
+    /**
+     * Nothing has been counted today yet, and the step counter hasn't sent its first reading. Shown
+     * instead of a 0 that would look stuck on a fresh install or a new day.
+     */
+    data object WaitingForSteps : StepCountStatus
+
+    /**
+     * @property countedSince when counting started part-way through today (milliseconds since the
+     * epoch), because earlier steps couldn't be known; null when [steps] covers the whole day.
+     */
     data class Counting(
         val steps: Int,
+        val countedSince: Long? = null,
     ) : StepCountStatus
 }
 
@@ -94,9 +105,9 @@ fun rememberStepCountState(): StepCountState {
                 !hasPermission -> StepCountStatus.PermissionNeeded
                 else -> {
                     val stepsFlow = remember(repository) { repository.todaySteps() }
-                    val initialSteps = remember(repository) { repository.lastKnownStepsToday() }
-                    val steps by stepsFlow.collectAsStateWithLifecycle(initialValue = initialSteps)
-                    StepCountStatus.Counting(steps)
+                    val initialSteps = remember(repository) { repository.lastKnownToday() }
+                    val today by stepsFlow.collectAsStateWithLifecycle(initialValue = initialSteps)
+                    today?.let { StepCountStatus.Counting(it.steps, it.countedSince) } ?: StepCountStatus.WaitingForSteps
                 }
             }
         }

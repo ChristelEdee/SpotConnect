@@ -11,34 +11,58 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
- * Reads the phone's built-in step counter (Sensor.TYPE_STEP_COUNTER).
+ * Where steps come from. [StepCounterRepository] depends on this rather than on [StepCounterSensor],
+ * so the counting can be tested without a phone.
+ */
+interface StepSource {
+    /** False when the phone has no step counter, so nothing can be counted. */
+    val isAvailable: Boolean
+
+    /** The counter's total since the phone was turned on, each time it changes. */
+    fun counterReadings(): Flow<Long>
+
+    /**
+     * One emission per step, as soon as it is detected. Empty on phones without a step detector.
+     * It is faster than the counter but not exact, so it is only used to show steps early.
+     */
+    fun detectedSteps(): Flow<Unit>
+}
+
+/**
+ * Reads the phone's step sensors: the step counter (Sensor.TYPE_STEP_COUNTER), which is exact, and
+ * the step detector (Sensor.TYPE_STEP_DETECTOR), which reports each step with less delay.
  *
- * The sensor gives the total number of steps since the phone was turned on. It needs the
- * ACTIVITY_RECOGNITION permission on Android 10+, otherwise it simply sends no readings.
+ * Many phones only report the counter after several steps or a few seconds, which made Home look
+ * stuck (issue #75). Both need the ACTIVITY_RECOGNITION permission on Android 10+, otherwise they
+ * simply send nothing. Each sensor is only listened to while its flow is collected.
  */
 class StepCounterSensor(
     context: Context,
-) {
+) : StepSource {
     private val sensorManager: SensorManager? = context.getSystemService(SensorManager::class.java)
     private val stepCounter: Sensor? = sensorManager?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+    private val stepDetector: Sensor? = sensorManager?.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
 
     /** False on phones (and most emulators) that have no step counter. */
-    val isAvailable: Boolean
+    override val isAvailable: Boolean
         get() = stepCounter != null
 
-    /**
-     * Raw step counter readings. The sensor is only listened to while this flow is collected,
-     * and it is unregistered as soon as collection stops.
-     */
-    fun readings(): Flow<Long> {
+    override fun counterReadings(): Flow<Long> = listen(stepCounter) { event -> event.values[0].toLong().coerceAtLeast(0L) }
+
+    override fun detectedSteps(): Flow<Unit> = listen(stepDetector) { }
+
+    private fun <T> listen(
+        sensor: Sensor?,
+        read: (SensorEvent) -> T,
+    ): Flow<T> {
         val manager = sensorManager ?: return emptyFlow()
-        val sensor = stepCounter ?: return emptyFlow()
+        if (sensor == null) return emptyFlow()
 
         return callbackFlow {
             val listener =
                 object : SensorEventListener {
                     override fun onSensorChanged(event: SensorEvent) {
-                        trySend(event.values[0].toLong().coerceAtLeast(0L))
+                        trySend(read(event))
                     }
 
                     override fun onAccuracyChanged(
@@ -47,8 +71,13 @@ class StepCounterSensor(
                     ) = Unit
                 }
 
-            manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+            // A report latency of 0 asks the phone not to batch steps while the screen shows them.
+            manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI, NO_BATCHING)
             awaitClose { manager.unregisterListener(listener) }
         }
+    }
+
+    private companion object {
+        const val NO_BATCHING = 0
     }
 }

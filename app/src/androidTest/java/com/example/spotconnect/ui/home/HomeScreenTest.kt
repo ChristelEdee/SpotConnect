@@ -63,6 +63,28 @@ class HomeScreenTest {
     }
 
     @Test
+    fun beforeTheFirstReadingItWaitsInsteadOfShowingZero() {
+        show(stepCount = StepCountStatus.WaitingForSteps)
+
+        rule.onNodeWithText("Waiting for your step counter", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("0").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCountThatStartedTodaySaysSince() {
+        show(stepCount = StepCountStatus.Counting(steps = 120, countedSince = 1_795_953_600_000))
+
+        rule.onNodeWithText("Counted since", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun aWholeDayCountHasNoSinceNote() {
+        show()
+
+        rule.onNodeWithText("Counted since", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun aPhoneWithoutAStepCounterExplainsIt() {
         show(stepCount = StepCountStatus.SensorUnavailable)
 

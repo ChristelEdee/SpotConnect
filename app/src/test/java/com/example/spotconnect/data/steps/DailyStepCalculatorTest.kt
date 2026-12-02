@@ -1,6 +1,7 @@
 package com.example.spotconnect.data.steps
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -10,17 +11,39 @@ import org.junit.Test
  */
 class DailyStepCalculatorTest {
     @Test
-    fun theFirstReadingOnlySetsTheStartingPoint() {
-        val state = DailyStepCalculator.update(previous = null, counterValue = 5_000, today = MONDAY)
+    fun aFirstReadingOnAPhoneTurnedOnTodayCountsEveryStepOnIt() {
+        val state = DailyStepCalculator.update(previous = null, counterValue = 5_000, today = MONDAY, bootedToday = true, now = NOON)
 
-        assertEquals(0, state.stepsToday)
+        // Issue #75: this used to show 0 until the next step.
+        assertEquals(5_000, state.stepsToday)
+        assertNull(state.countedSince)
         assertEquals(5_000, state.lastCounterValue)
+    }
+
+    @Test
+    fun aFirstReadingOnAnOlderBootStartsAtZeroAndSaysSince() {
+        val state = DailyStepCalculator.update(previous = null, counterValue = 5_000, today = MONDAY, bootedToday = false, now = NOON)
+
+        // Some of those 5,000 steps may be from earlier days, so none of them are claimed.
+        assertEquals(0, state.stepsToday)
+        assertEquals(NOON, state.countedSince)
         assertEquals(MONDAY, state.date)
     }
 
     @Test
+    fun aPartialDayStaysPartialUntilMidnight() {
+        val partial = StepTrackingState(date = MONDAY, stepsToday = 300, lastCounterValue = 5_300, countedSince = NOON)
+
+        val later = DailyStepCalculator.update(partial, counterValue = 5_500, today = MONDAY)
+        val nextDay = DailyStepCalculator.update(later, counterValue = 5_600, today = TUESDAY)
+
+        assertEquals(NOON, later.countedSince)
+        assertNull(nextDay.countedSince)
+    }
+
+    @Test
     fun readingsTheSameDayAddUp() {
-        val first = DailyStepCalculator.update(null, counterValue = 5_000, today = MONDAY)
+        val first = DailyStepCalculator.update(null, counterValue = 5_000, today = MONDAY, bootedToday = false)
         val second = DailyStepCalculator.update(first, counterValue = 5_300, today = MONDAY)
         val third = DailyStepCalculator.update(second, counterValue = 6_000, today = MONDAY)
 
@@ -68,5 +91,6 @@ class DailyStepCalculatorTest {
     private companion object {
         const val MONDAY = "2026-11-23"
         const val TUESDAY = "2026-11-24"
+        const val NOON = 1_795_953_600_000L
     }
 }
