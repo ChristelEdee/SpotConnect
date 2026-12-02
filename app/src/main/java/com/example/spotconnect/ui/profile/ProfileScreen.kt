@@ -229,6 +229,14 @@ fun ProfileContent(
         HorizontalDivider()
 
         DailyStepGoalRow(state.profile.dailyStepGoal)
+        state.todaySteps?.let { steps ->
+            Text(
+                "${NumberFormat.getIntegerInstance().format(steps)} / " +
+                    "${NumberFormat.getIntegerInstance().format(state.profile.dailyStepGoal)} steps today",
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
 
         VisibilitySwitch(state, onVisibilityChange)
 
@@ -389,6 +397,7 @@ private fun LoadedProfilePreview() {
                     profile = ProfileDetails("Alex Morgan", "alexmorgan", "Enjoying the outdoors."),
                     friends = listOf("Jamie", "Sam"),
                     hasProfile = true,
+                    todaySteps = 8150,
                 ),
             )
         }

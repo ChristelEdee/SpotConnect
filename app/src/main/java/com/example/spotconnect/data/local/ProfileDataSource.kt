@@ -12,6 +12,11 @@ interface ProfileDataSource {
 
     fun watchFriendNames(userId: String): Flow<List<String>>
 
+    fun watchDailySteps(
+        userId: String,
+        date: String,
+    ): Flow<Int>
+
     suspend fun save(
         userId: String,
         name: String,
@@ -36,6 +41,11 @@ class RoomProfileDataSource(
     }
 
     override fun watchProfile(userId: String) = app.users.watchProfile(userId)
+
+    override fun watchDailySteps(
+        userId: String,
+        date: String,
+    ) = app.dailyActivity.watchActivityForDay(userId, date).map { it?.steps ?: 0 }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun watchFriendNames(userId: String): Flow<List<String>> =

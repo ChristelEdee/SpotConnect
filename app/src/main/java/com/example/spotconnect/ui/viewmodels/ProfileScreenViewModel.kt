@@ -12,8 +12,15 @@ import com.example.spotconnect.data.local.profilePhotoUrlError
 import com.example.spotconnect.data.session.SessionProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 const val DISPLAY_NAME_LIMIT = 50
 const val BIO_LIMIT = 300
@@ -54,6 +61,7 @@ data class ProfileUiState(
     val isVisible: Boolean = true,
     val draft: ProfileDetails? = null,
     val goalInput: String = "",
+    val todaySteps: Int? = null,
     val error: String? = null,
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
@@ -66,6 +74,7 @@ data class ProfileUiState(
 class ProfileViewModel(
     private val source: ProfileDataSource,
     private val session: SessionProvider,
+    private val dates: () -> Flow<String> = ::profileDates,
 ) : ViewModel() {
     var uiState by mutableStateOf(ProfileUiState(isLoading = true))
         private set
@@ -73,6 +82,7 @@ class ProfileViewModel(
     private var visibilityJob: Job? = null
     private var refreshJob: Job? = null
     private var friendsJob: Job? = null
+    private var stepsJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -81,11 +91,27 @@ class ProfileViewModel(
                 visibilityJob?.cancel()
                 refreshJob?.cancel()
                 friendsJob?.cancel()
+                stepsJob?.cancel()
                 uiState = ProfileUiState(isLoading = userId != null)
                 if (userId == null) {
                     uiState = uiState.copy(error = "Sign in to view your profile.")
                     return@collectLatest
                 }
+                stepsJob =
+                    viewModelScope.launch {
+                        try {
+                            dates().distinctUntilChanged().collectLatest { date ->
+                                uiState = uiState.copy(todaySteps = null)
+                                source.watchDailySteps(userId, date).collect { steps ->
+                                    uiState = uiState.copy(todaySteps = steps)
+                                }
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            uiState = uiState.copy(todaySteps = null, notice = "Today's progress could not be loaded.")
+                        }
+                    }
                 friendsJob =
                     viewModelScope.launch {
                         try {
@@ -246,3 +272,12 @@ class ProfileViewModel(
 }
 
 private fun User.details() = ProfileDetails(displayName, username, bio.orEmpty(), photoUrl, dailyStepGoal)
+
+/** Rechecks the local date so an open profile switches to the new day's progress. */
+private fun profileDates(): Flow<String> =
+    flow {
+        while (true) {
+            emit(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()))
+            delay(60_000)
+        }
+    }
