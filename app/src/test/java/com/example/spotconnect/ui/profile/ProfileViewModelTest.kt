@@ -35,6 +35,7 @@ class ProfileViewModelTest {
     private val store = ViewModelStore()
     private val session = FakeSession()
     private val source = FakeSource()
+    private val dates = MutableStateFlow("2026-12-02")
 
     @Before
     fun setup() {
@@ -47,7 +48,7 @@ class ProfileViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = ProfileViewModel(source, session).also { store.put("profile", it) }
+    private fun viewModel() = ProfileViewModel(source, session, dates = { dates }).also { store.put("profile", it) }
 
     @Test
     fun limitsAllowBoundaryAndRejectOverflow() {
@@ -58,6 +59,41 @@ class ProfileViewModelTest {
         assertNull(bioError("A".repeat(BIO_LIMIT)))
         assertNotNull(bioError("A".repeat(BIO_LIMIT + 1)))
     }
+
+    @Test
+    fun progressFollowsStepsAndSavedGoal() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+            assertEquals(8150, vm.uiState.todaySteps)
+            source.steps.value = 9000
+            advanceUntilIdle()
+            assertEquals(9000, vm.uiState.todaySteps)
+            vm.editProfile()
+            vm.setDailyStepGoal("15000")
+            vm.saveProfile()
+            advanceUntilIdle()
+            assertEquals(15000, vm.uiState.profile.dailyStepGoal)
+            assertEquals(9000, vm.uiState.todaySteps)
+        }
+
+    @Test
+    fun progressChangesDayAndStopsObservingOnSignOut() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+            source.steps.value = 0
+            dates.value = "2026-12-03"
+            advanceUntilIdle()
+            assertEquals(listOf("2026-12-02", "2026-12-03"), source.stepDates)
+            assertEquals(0, vm.uiState.todaySteps)
+            session.ids.value = null
+            advanceUntilIdle()
+            source.steps.value = 500
+            advanceUntilIdle()
+            assertNull(vm.uiState.todaySteps)
+            assertEquals(0, source.steps.subscriptionCount.value)
+        }
 
     @Test
     fun stepGoalValidationRejectsInvalidNumbersAndAllowsBoundaries() {
@@ -287,6 +323,14 @@ class ProfileViewModelTest {
     }
 
     private class FakeSource : ProfileDataSource {
+        val steps = MutableStateFlow(8150)
+        val stepDates = mutableListOf<String>()
+
+        override fun watchDailySteps(
+            userId: String,
+            date: String,
+        ) = steps.also { stepDates += date }
+
         val user = MutableStateFlow<User?>(User("u1", "alex", "Alex", photoUrl = "https://example.com/old", dailyStepGoal = 12000))
         var saves = 0
         var refreshes = 0
