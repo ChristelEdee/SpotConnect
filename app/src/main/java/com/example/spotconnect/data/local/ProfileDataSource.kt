@@ -17,6 +17,7 @@ interface ProfileDataSource {
         name: String,
         bio: String,
         photoUrl: String?,
+        dailyStepGoal: Int,
     )
 
     suspend fun setVisibility(
@@ -51,7 +52,8 @@ class RoomProfileDataSource(
         name: String,
         bio: String,
         photoUrl: String?,
-    ) = app.users.updateProfile(userId, name, bio, photoUrl)
+        dailyStepGoal: Int,
+    ) = app.users.updateProfile(userId, name, bio, photoUrl, dailyStepGoal)
 
     override suspend fun setVisibility(
         userId: String,

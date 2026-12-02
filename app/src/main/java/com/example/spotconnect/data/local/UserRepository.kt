@@ -46,10 +46,12 @@ class UserRepository(
         displayName: String,
         bio: String,
         photoUrl: String?,
+        dailyStepGoal: Int,
     ) = database.withTransaction {
         require(profilePhotoUrlError(photoUrl.orEmpty()) == null) { "Invalid profile image URL." }
+        require(isValidDailyStepGoal(dailyStepGoal)) { "Choose 1,000–50,000 steps in increments of 500." }
         val current = checkNotNull(userDao.getUser(userId)) { "Profile is not available yet." }
-        userDao.saveUser(current.copy(displayName = displayName, bio = bio, photoUrl = photoUrl))
+        userDao.saveUser(current.copy(displayName = displayName, bio = bio, photoUrl = photoUrl, dailyStepGoal = dailyStepGoal))
         syncQueue.queueUpsert(SyncCollection.USERS, userId, userId)
     }
 

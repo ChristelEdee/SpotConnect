@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.spotconnect.data.local.ProfileDataSource
 import com.example.spotconnect.data.local.User
+import com.example.spotconnect.data.local.isValidDailyStepGoal
 import com.example.spotconnect.data.local.profilePhotoUrlError
 import com.example.spotconnect.data.session.SessionProvider
 import kotlinx.coroutines.CancellationException
@@ -28,11 +29,22 @@ fun displayNameError(value: String): String? =
 /** A bio can be empty, but must stay within its length limit. */
 fun bioError(value: String): String? = if (value.length > BIO_LIMIT) "Use $BIO_LIMIT characters or fewer." else null
 
+/** Accepts whole step counts within the supported range and 500-step increments. */
+fun dailyStepGoalError(value: String): String? {
+    val goal = value.toIntOrNull()
+    return if (goal != null && value.all { it in '0'..'9' } && isValidDailyStepGoal(goal)) {
+        null
+    } else {
+        "Choose 1,000–50,000 steps in increments of 500."
+    }
+}
+
 data class ProfileDetails(
     val displayName: String = "",
     val username: String = "",
     val bio: String = "",
     val photoUrl: String? = null,
+    val dailyStepGoal: Int = User.DEFAULT_DAILY_STEP_GOAL,
 )
 
 /** The cached profile, unsaved edits, and loading/error states. */
@@ -41,6 +53,7 @@ data class ProfileUiState(
     val friends: List<String> = emptyList(),
     val isVisible: Boolean = true,
     val draft: ProfileDetails? = null,
+    val goalInput: String = "",
     val error: String? = null,
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
@@ -125,7 +138,22 @@ class ProfileViewModel(
 
     /** Starts a draft that live cache updates won't overwrite while typing. */
     fun editProfile() {
-        if (uiState.hasProfile && !uiState.isSaving) uiState = uiState.copy(draft = uiState.profile, error = null, notice = null)
+        if (uiState.hasProfile && !uiState.isSaving) {
+            uiState =
+                uiState.copy(
+                    draft = uiState.profile,
+                    goalInput = uiState.profile.dailyStepGoal.toString(),
+                    error = null,
+                    notice = null,
+                )
+        }
+    }
+
+    /** Keeps raw numeric input so empty or invalid values can show an inline error. */
+    fun setDailyStepGoal(value: String) {
+        if (uiState.draft != null && !uiState.isSaving) {
+            uiState = uiState.copy(goalInput = value, error = null)
+        }
     }
 
     fun updateDraft(
@@ -135,31 +163,40 @@ class ProfileViewModel(
         if (!uiState.isSaving) uiState = uiState.copy(draft = uiState.draft?.copy(displayName = displayName, bio = bio), error = null)
     }
 
-    /** Discards text and photo edits together, unless a save is already running. */
+    /** Discards profile and goal edits together, unless a save is already running. */
     fun cancelEdit() {
         if (!uiState.isSaving) uiState = uiState.copy(draft = null, error = null)
     }
 
-    /** Saves validated text and an optional image URL in Room for synchronization. */
+    /** Saves validated text, image URL and daily goal in Room for synchronization. */
     fun saveProfile() {
         val draft = uiState.draft ?: return
         val userId = session.currentUserId ?: return
         if (uiState.isSaving) return
-        val error = displayNameError(draft.displayName) ?: bioError(draft.bio) ?: profilePhotoUrlError(draft.photoUrl.orEmpty())
+        val error =
+            displayNameError(draft.displayName) ?: bioError(draft.bio)
+                ?: profilePhotoUrlError(draft.photoUrl.orEmpty()) ?: dailyStepGoalError(uiState.goalInput)
         if (error != null) {
             uiState = uiState.copy(error = error)
             return
         }
+        val goal = uiState.goalInput.toInt()
         uiState = uiState.copy(isSaving = true, error = null)
         writeJob =
             viewModelScope.launch {
                 try {
                     val photo = draft.photoUrl?.trim()?.ifBlank { null }
                     check(session.currentUserId == userId) { "The signed-in account changed." }
-                    source.save(userId, draft.displayName.trim(), draft.bio.trim(), photo)
+                    source.save(userId, draft.displayName.trim(), draft.bio.trim(), photo, goal)
                     uiState =
                         uiState.copy(
-                            profile = draft.copy(displayName = draft.displayName.trim(), bio = draft.bio.trim(), photoUrl = photo),
+                            profile =
+                                draft.copy(
+                                    displayName = draft.displayName.trim(),
+                                    bio = draft.bio.trim(),
+                                    photoUrl = photo,
+                                    dailyStepGoal = goal,
+                                ),
                             draft = null,
                             notice = "Saved on this device. Cloud sync will finish when connected.",
                         )
@@ -208,4 +245,4 @@ class ProfileViewModel(
     }
 }
 
-private fun User.details() = ProfileDetails(displayName, username, bio.orEmpty(), photoUrl)
+private fun User.details() = ProfileDetails(displayName, username, bio.orEmpty(), photoUrl, dailyStepGoal)
