@@ -42,9 +42,11 @@ import com.example.spotconnect.ui.theme.SpotConnectTheme
 import com.example.spotconnect.ui.theme.activityBarHigh
 import com.example.spotconnect.ui.theme.activityBarLow
 import com.example.spotconnect.ui.theme.activityBarMid
+import java.text.DateFormat
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 
 // Home screen (issue #9), based on the Home mock-up in the Milestone 2b design document.
@@ -135,7 +137,13 @@ private fun StepsSection(
             color = MaterialTheme.colorScheme.onSurface,
         )
         when (stepCount) {
-            is StepCountStatus.Counting -> StepCountWithGoal(steps = stepCount.steps, stepGoal = stepGoal)
+            is StepCountStatus.Counting -> {
+                StepCountWithGoal(steps = stepCount.steps, stepGoal = stepGoal)
+                stepCount.countedSince?.let { CountedSinceNote(since = it) }
+            }
+
+            StepCountStatus.WaitingForSteps ->
+                StepCountMessage(message = stringResource(R.string.home_steps_waiting))
 
             StepCountStatus.PermissionNeeded ->
                 StepCountMessage(
@@ -158,6 +166,21 @@ private fun StepsSection(
                 StepCountMessage(message = stringResource(R.string.home_steps_sign_in))
         }
     }
+}
+
+// Says the count only started today at [since], so a low number isn't mistaken for the whole day.
+@Composable
+private fun CountedSinceNote(
+    since: Long,
+    modifier: Modifier = Modifier,
+) {
+    val time = remember(since) { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(since)) }
+    Text(
+        text = stringResource(R.string.home_steps_counted_since, time),
+        modifier = modifier.padding(top = 4.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 // Shown instead of the step count when the steps can't be counted, with a way to fix it if
