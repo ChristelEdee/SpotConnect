@@ -53,7 +53,8 @@ import com.example.spotconnect.ui.home.HomeRoute as HomeScreenRoute
  * back to the gate.
  *
  * The layout's bars are chosen from the current destination by [chromeFor], which is the single
- * place that decides what the window looks like around a screen.
+ * place that decides what the window looks like around a screen. How each change moves is decided by
+ * [motionBetween], and swiping between the tabs by [swipeBetweenTabs].
  */
 @Composable
 fun Router(modifier: Modifier = Modifier) {
@@ -105,9 +106,16 @@ fun Router(modifier: Modifier = Modifier) {
                 showsBottomBar = chrome.showsBottomBar,
                 incomingRequests = requestsViewModel.uiState.incomingCount,
             ) {
+                // Every change slides or fades as ScreenMotion decides, and a sideways swipe on a tab
+                // moves to the next or previous one (issue #73).
                 NavHost(
                     navController = navController,
                     startDestination = LogInRoute,
+                    modifier = Modifier.swipeBetweenTabs(enabled = isTab(screenKeyOf(destination)), onSwipe = navigator::swipeTab),
+                    enterTransition = screenEnterTransition,
+                    exitTransition = screenExitTransition,
+                    popEnterTransition = screenEnterTransition,
+                    popExitTransition = screenExitTransition,
                 ) {
                     composable<LogInRoute> {
                         LogInScreen(

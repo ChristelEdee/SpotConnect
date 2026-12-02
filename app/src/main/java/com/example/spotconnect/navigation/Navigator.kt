@@ -94,6 +94,17 @@ class Navigator(
     }
 
     /**
+     * Move one tab along after a swipe (issue #73), the same way tapping that tab in the bar would.
+     *
+     * Going through [selectTab] is what keeps the back stack identical whether the user taps or
+     * swipes. A swipe off either end, or on a screen that isn't a tab, does nothing.
+     */
+    fun swipeTab(direction: SwipeDirection) {
+        val target = tabAfterSwipe(screenKeyOf(navController.currentDestination), direction) ?: return
+        selectTab(target)
+    }
+
+    /**
      * Return to the sign-in gate after the user logs out.
      *
      * Nothing of the signed-in session may stay on the back stack, or back would walk into the
