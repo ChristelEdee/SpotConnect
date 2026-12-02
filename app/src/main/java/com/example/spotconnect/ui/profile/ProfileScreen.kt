@@ -1,6 +1,7 @@
 package com.example.spotconnect.ui.profile
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -69,6 +70,7 @@ import com.example.spotconnect.ui.viewmodels.ProfileUiState
 import com.example.spotconnect.ui.viewmodels.ProfileViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.text.NumberFormat
 import kotlin.collections.chunked
 import kotlin.collections.forEach
 
@@ -124,6 +126,8 @@ fun ProfileScreen(
                 modifier = Modifier,
                 isSaving = state.isSaving,
                 saveError = state.error,
+                goalInput = state.goalInput,
+                onGoalChange = profileViewModel::setDailyStepGoal,
             )
         }
         return
@@ -224,6 +228,8 @@ fun ProfileContent(
 
         HorizontalDivider()
 
+        DailyStepGoalRow(state.profile.dailyStepGoal)
+
         VisibilitySwitch(state, onVisibilityChange)
 
         permissionNotice?.let { message ->
@@ -238,6 +244,15 @@ fun ProfileContent(
         HorizontalDivider()
 
         ProfileTextButtons(onBlockedUsers, onLogout, onDeleteAccount)
+    }
+}
+
+/** Shows the saved daily goal; it can be changed through Edit profile. */
+@Composable
+fun DailyStepGoalRow(goal: Int) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text("Daily step goal", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text("${NumberFormat.getIntegerInstance().format(goal)} steps", style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -364,6 +379,7 @@ fun ProfileTextButtons(
 }
 
 @Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun LoadedProfilePreview() {
     SpotConnectTheme {

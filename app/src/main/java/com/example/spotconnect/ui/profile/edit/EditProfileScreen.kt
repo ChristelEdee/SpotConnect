@@ -1,5 +1,6 @@
 package com.example.spotconnect.ui.profile.edit
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,9 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -24,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,6 +38,7 @@ import com.example.spotconnect.ui.viewmodels.BIO_LIMIT
 import com.example.spotconnect.ui.viewmodels.DISPLAY_NAME_LIMIT
 import com.example.spotconnect.ui.viewmodels.ProfileDetails
 import com.example.spotconnect.ui.viewmodels.bioError
+import com.example.spotconnect.ui.viewmodels.dailyStepGoalError
 import com.example.spotconnect.ui.viewmodels.displayNameError
 
 /** Edits profile text and an image URL; changes are committed only by Save. */
@@ -47,10 +52,13 @@ fun EditProfileScreen(
     modifier: Modifier = Modifier,
     isSaving: Boolean = false,
     saveError: String? = null,
+    goalInput: String = draft.dailyStepGoal.toString(),
+    onGoalChange: (String) -> Unit = {},
 ) {
     val nameError = displayNameError(draft.displayName)
     val biographyError = bioError(draft.bio)
     val photoError = profilePhotoUrlError(draft.photoUrl.orEmpty())
+    val goalError = dailyStepGoalError(goalInput)
     var previewUrl by remember { mutableStateOf(draft.photoUrl) }
 
     Column(
@@ -80,10 +88,47 @@ fun EditProfileScreen(
 
         DisplayNameField(draft, onChange, nameError, !isSaving)
         BioField(draft, onChange, biographyError, !isSaving)
+        DailyStepGoalField(goalInput, onGoalChange, enabled = !isSaving)
 
         saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (isSaving) CircularProgressIndicator()
-        EditProfileButtons(onCancel, onSave, nameError, biographyError, isSaving, photoError)
+        EditProfileButtons(onCancel, onSave, nameError, biographyError, isSaving, photoError, goalError)
+    }
+}
+
+/** Offers common goals and a numeric field with range and increment validation. */
+@Composable
+fun DailyStepGoalField(
+    value: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val error = dailyStepGoalError(value)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Daily step goal", style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(5000, 10000, 15000, 20000).forEach { goal ->
+                FilterChip(
+                    selected = value.toIntOrNull() == goal,
+                    onClick = { onChange(goal.toString()) },
+                    enabled = enabled,
+                    label = { Text("${goal / 1000}k") },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        OutlinedTextField(
+            value = value,
+            onValueChange = onChange,
+            label = { Text("Goal in steps") },
+            enabled = enabled,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            isError = error != null,
+            supportingText = { Text(error ?: "1,000–50,000 steps, in increments of 500.") },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -178,7 +223,7 @@ fun PreviewProfilePictureButton(
     ) { Text("Preview picture") }
 }
 
-/** Provides Cancel and Save actions; Save is disabled while either field has an error. */
+/** Provides Cancel and Save actions; Save is disabled while any field has an error. */
 @Composable
 fun EditProfileButtons(
     onCancel: () -> Unit,
@@ -187,6 +232,7 @@ fun EditProfileButtons(
     biographyError: String?,
     isSaving: Boolean = false,
     photoError: String? = null,
+    goalError: String? = null,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Cancel changes
@@ -195,7 +241,7 @@ fun EditProfileButtons(
         // Save changes
         Button(
             onClick = onSave,
-            enabled = !isSaving && nameError == null && biographyError == null && photoError == null,
+            enabled = !isSaving && nameError == null && biographyError == null && photoError == null && goalError == null,
             modifier = Modifier.weight(1f),
         ) {
             Text(if (isSaving) "Saving…" else "Save changes", fontSize = 20.sp)
@@ -204,10 +250,30 @@ fun EditProfileButtons(
 }
 
 @Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun EditProfilePreview() {
     SpotConnectTheme {
         Surface { EditProfileScreen(ProfileDetails("Alex Morgan", "alexmorgan", "Enjoying the outdoors."), { _, _ -> }, {}, {}, {}) }
+    }
+}
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun DailyStepGoalPreview() {
+    var value by remember { mutableStateOf("10000") }
+    SpotConnectTheme {
+        Surface { DailyStepGoalField(value, { value = it }, Modifier.padding(16.dp)) }
+    }
+}
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun DailyStepGoalErrorPreview() {
+    SpotConnectTheme {
+        Surface { DailyStepGoalField("750", {}, Modifier.padding(16.dp)) }
     }
 }
 
