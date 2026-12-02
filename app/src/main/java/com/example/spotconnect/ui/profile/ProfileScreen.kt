@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -228,15 +230,7 @@ fun ProfileContent(
 
         HorizontalDivider()
 
-        DailyStepGoalRow(state.profile.dailyStepGoal)
-        state.todaySteps?.let { steps ->
-            Text(
-                "${NumberFormat.getIntegerInstance().format(steps)} / " +
-                    "${NumberFormat.getIntegerInstance().format(state.profile.dailyStepGoal)} steps today",
-                modifier = Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
+        DailyStepGoalRow(state.profile.dailyStepGoal, state.todaySteps)
 
         VisibilitySwitch(state, onVisibilityChange)
 
@@ -257,10 +251,38 @@ fun ProfileContent(
 
 /** Shows the saved daily goal; it can be changed through Edit profile. */
 @Composable
-fun DailyStepGoalRow(goal: Int) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("Daily step goal", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        Text("${NumberFormat.getIntegerInstance().format(goal)} steps", style = MaterialTheme.typography.bodyLarge)
+fun DailyStepGoalRow(
+    goal: Int,
+    todaySteps: Int? = null,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Daily step goal", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "${NumberFormat.getIntegerInstance().format(goal)} steps",
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            todaySteps?.let { steps ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ) {
+                    Text(
+                        "${NumberFormat.getIntegerInstance().format(steps)} / " +
+                            "${NumberFormat.getIntegerInstance().format(goal)} steps today",
+                        modifier = Modifier.padding(12.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
     }
 }
 
