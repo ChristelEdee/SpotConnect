@@ -11,6 +11,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,6 +50,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -317,16 +319,35 @@ fun ProfilePhoto(
     }
 }
 
-/** Shows the first letter of a name inside a circle when no photo is available. */
+/**
+ * Shows the first letter of a name inside a circle when no photo is available.
+ *
+ * The circle keeps its size when the phone's font size is raised, so the letter stops growing once
+ * it fills the circle instead of being cut off (issue #74). The name shown beside it still grows.
+ */
 @Composable
 fun InitialAvatar(
     name: String,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-        Text(name.take(1).uppercase().ifBlank { "?" }, style = MaterialTheme.typography.headlineMedium)
+    BoxWithConstraints(
+        modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        val style = MaterialTheme.typography.headlineMedium
+        val largest = with(LocalDensity.current) { (maxHeight * LETTER_SHARE_OF_CIRCLE).toSp() }
+        val letterStyle =
+            if (constraints.hasBoundedHeight && largest < style.fontSize) {
+                style.copy(fontSize = largest, lineHeight = style.lineHeight * (largest.value / style.fontSize.value))
+            } else {
+                style
+            }
+        Text(name.take(1).uppercase().ifBlank { "?" }, style = letterStyle)
     }
 }
+
+/** How tall the letter in [InitialAvatar] may get, as a share of the circle, with room for its line height. */
+private const val LETTER_SHARE_OF_CIRCLE = 0.6f
 
 /** Shows the display name, with a placeholder when it is empty. */
 @Composable

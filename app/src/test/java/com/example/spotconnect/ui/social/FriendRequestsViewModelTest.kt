@@ -49,10 +49,11 @@ class FriendRequestsViewModelTest {
             assertTrue(vm.uiState.isLoading)
             advanceUntilIdle()
             assertEquals(2, vm.uiState.incomingCount)
-            assertEquals(1, vm.uiState.requests.outgoing.size)
+            assertEquals(1, vm.uiState.sentCount)
             repository.rows.value = FriendRequests()
             advanceUntilIdle()
             assertEquals(0, vm.uiState.incomingCount)
+            assertEquals(0, vm.uiState.sentCount)
             assertFalse(vm.uiState.isLoading)
         }
 
