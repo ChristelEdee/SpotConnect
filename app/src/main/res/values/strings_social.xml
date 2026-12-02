@@ -4,6 +4,13 @@
     <string name="social_tab_requests">Requests</string>
     <string name="requests_incoming">Incoming requests</string>
     <string name="requests_sent">Sent requests</string>
+    <string name="requests_incoming_hint">They asked to connect with you. Accept or decline.</string>
+    <string name="requests_sent_hint">You asked to connect. Waiting for them to answer.</string>
+    <string name="requests_waiting">Waiting for a reply</string>
+    <plurals name="requests_count">
+        <item quantity="one">%1$d request</item>
+        <item quantity="other">%1$d requests</item>
+    </plurals>
     <string name="requests_no_incoming">No incoming requests. New requests will appear here.</string>
     <string name="requests_no_sent">No sent requests. Connect with people from History to send one.</string>
     <string name="requests_unknown_person">SpotConnect user</string>

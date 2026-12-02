@@ -15,6 +15,8 @@ real friends. It follows the same split as [history.md](history.md); the routing
 | State and work | `ui/viewmodels/SocialScreenViewModel.kt` | yes | the ranking or grouping changes |
 | Data access | `data/local/RoomSocialDataSource.kt` | no | where the standings and updates come from changes |
 | Row models | `ui/social/SocialItems.kt` | — | a bar or an update shows something new |
+| Requests content | `ui/social/FriendRequestsContent.kt` | no | the Requests layout changes |
+| Requests state | `ui/viewmodels/FriendRequestsViewModel.kt` | yes | how requests are answered or counted changes |
 
 ```
 Router
@@ -38,6 +40,25 @@ Router
   the same heading as History. Cheer is hidden until a backend action exists.
 - **Empty states**: "No Spots to compete with yet" when the user has no friends in the standings, and
   "No updates from your Spots yet" when there are no updates. Signed out shows both.
+
+## The Requests sub-tab
+
+Beta testers found incoming and sent requests hard to tell apart (issue #74), so the two sections
+look different on purpose:
+
+- **Incoming requests** (they asked you): a green heading band with an inbox icon, a count, and
+  "Accept or decline". The cards are filled and have Accept and Decline buttons.
+- **Sent requests** (you asked them): a grey heading band with a clock icon, a count, and "Waiting for
+  them to answer". The cards are outlined, say "Waiting for a reply", and only offer Cancel request.
+- Each heading stays pinned to the top while its section scrolls past, so you always know which
+  half you are in. Two sub-tabs were not used because Requests already sits under the Activity /
+  Requests tabs, and splitting the screen into two halves left too little room at large font sizes.
+- TalkBack reads each band as one heading ("Incoming requests, They asked to connect with you.
+  Accept or decline., 2 requests"), so swiping by headings jumps between the sections. The count is
+  hidden when a section is empty, and the empty, loading and error messages are unchanged.
+- At 1.5× and 2× font size the text wraps instead of being cut off, and the buttons move onto a new
+  line when they no longer fit. The letter in a photo-less avatar stops growing once it fills its
+  circle; the name next to it still grows.
 
 ## Daily progress sharing decision
 
@@ -118,6 +139,11 @@ not change the live project.
 `SocialViewModelTest` drives the ViewModel with a fake source and session: signed out, ranking and
 the lead, a user with no friends, switching periods, grouping updates by day, missing summaries,
 retrying failed reads, and signing out clearing everything.
+
+`FriendRequestsContentTest` (device) checks the two headings, their counts and who has to answer,
+that only sent cards say they are waiting, that each heading stays pinned while its section
+scrolls, and that nothing is cut off or split mid-word at 1.5× and 2× font size on a 360dp-wide
+screen.
 
 `RoomSocialDataSourceTest` covers period boundaries, totals, viewer/friend isolation,
 daily goal snapshots, friend removal and overflow. Compose tests cover the layout and

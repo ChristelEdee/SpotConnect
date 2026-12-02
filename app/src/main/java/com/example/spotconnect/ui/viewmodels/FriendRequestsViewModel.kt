@@ -26,6 +26,9 @@ data class FriendRequestsUiState(
 ) {
     /** Only incoming, visible requests count as waiting for the user's attention. */
     val incomingCount: Int get() = requests.incoming.size
+
+    /** Requests the user sent that are waiting on the other person. */
+    val sentCount: Int get() = requests.outgoing.size
 }
 
 /** Observes requests for the signed-in account and handles each row's action independently. */
