@@ -9,6 +9,7 @@ import com.example.spotconnect.ui.viewmodels.BIO_LIMIT
 import com.example.spotconnect.ui.viewmodels.DISPLAY_NAME_LIMIT
 import com.example.spotconnect.ui.viewmodels.ProfileViewModel
 import com.example.spotconnect.ui.viewmodels.bioError
+import com.example.spotconnect.ui.viewmodels.dailyStepGoalError
 import com.example.spotconnect.ui.viewmodels.displayNameError
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +58,48 @@ class ProfileViewModelTest {
         assertNull(bioError("A".repeat(BIO_LIMIT)))
         assertNotNull(bioError("A".repeat(BIO_LIMIT + 1)))
     }
+
+    @Test
+    fun stepGoalValidationRejectsInvalidNumbersAndAllowsBoundaries() {
+        listOf("1000", "50000", "5500", "10000").forEach { assertNull(dailyStepGoalError(it)) }
+        listOf("", "999", "50500", "1250", "-1000", "1.5", "abc", "999999999999", "+1000").forEach {
+            assertNotNull("Expected an error for $it", dailyStepGoalError(it))
+        }
+    }
+
+    @Test
+    fun goalChangesSaveAndAreLoadedByANewViewModel() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+            vm.editProfile()
+            assertEquals("12000", vm.uiState.goalInput)
+            vm.setDailyStepGoal("15500")
+            vm.saveProfile()
+            advanceUntilIdle()
+            assertEquals(15500, source.user.value?.dailyStepGoal)
+            assertEquals(15500, vm.uiState.profile.dailyStepGoal)
+            val reopened = viewModel()
+            advanceUntilIdle()
+            assertEquals(15500, reopened.uiState.profile.dailyStepGoal)
+        }
+
+    @Test
+    fun invalidGoalKeepsDraftAndCancelDiscardsGoalEdits() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+            vm.editProfile()
+            vm.setDailyStepGoal("1234")
+            vm.saveProfile()
+            advanceUntilIdle()
+            assertEquals(0, source.saves)
+            assertNotNull(vm.uiState.error)
+            assertNotNull(vm.uiState.draft)
+            vm.cancelEdit()
+            vm.editProfile()
+            assertEquals("12000", vm.uiState.goalInput)
+        }
 
     @Test
     fun imageUrlsMustBeHttpsAndCanBeEmpty() {
@@ -263,11 +306,12 @@ class ProfileViewModelTest {
             name: String,
             bio: String,
             photoUrl: String?,
+            dailyStepGoal: Int,
         ) {
             saveGate?.await()
             check(!saveFails)
             saves++
-            user.value = user.value!!.copy(displayName = name, bio = bio, photoUrl = photoUrl)
+            user.value = user.value!!.copy(displayName = name, bio = bio, photoUrl = photoUrl, dailyStepGoal = dailyStepGoal)
         }
 
         override suspend fun setVisibility(
