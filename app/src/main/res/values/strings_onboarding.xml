@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-      The three welcome pages. Each sentence is split where the mock-up changes colour, so the
+      The four welcome pages. Each sentence is split where the mock-up changes colour, so the
       highlighted word comes from its own string rather than from span arithmetic.
     -->
 
@@ -21,7 +21,16 @@
     <string name="onboarding_caption_connect_accent">bothering</string>
     <string name="onboarding_caption_connect_after">you!</string>
 
-    <!-- Page 3: friends, the leaderboard and the way in. -->
+    <!-- Page 3: cheering friends on when they meet new spots or reach a goal. -->
+    <string name="onboarding_title_cheer_plain">Cheer and</string>
+    <string name="onboarding_title_cheer_accent">congratulate</string>
+    <string name="onboarding_title_cheer_after">your friends</string>
+    <string name="onboarding_subtitle_cheer_before">whenever they meet</string>
+    <string name="onboarding_subtitle_cheer_spots">new spots</string>
+    <string name="onboarding_subtitle_cheer_middle">or reach their</string>
+    <string name="onboarding_subtitle_cheer_goals">goals!</string>
+
+    <!-- Page 4: friends, the leaderboard and the way in. -->
     <string name="onboarding_title_ready_plain">You\'re</string>
     <string name="onboarding_title_ready_accent">all set!</string>
     <string name="onboarding_subtitle_ready_before">Add</string>

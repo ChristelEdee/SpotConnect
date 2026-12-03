@@ -20,11 +20,11 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /*
- * The three welcome illustrations, built from the supplied artwork.
+ * The four welcome illustrations, built from the supplied artwork.
  *
  * Page 1 places the two Spots inside the orbit rings the mock-up draws around them: each set of
- * rings reaches the middle of the art, so the outermost rings meet there. Pages 2 and 3 show the
- * Bluetooth and trophy artwork as it is.
+ * rings reaches the middle of the art, so the outermost rings meet there. Pages 2, 3 and 4 show the
+ * Bluetooth, cheering and trophy artwork as it is.
  */
 
 /** Page 1: the blue and green Spots, their orbit rings meeting at the centre. */
@@ -101,7 +101,18 @@ internal fun BluetoothIllustration(modifier: Modifier = Modifier) {
     )
 }
 
-/** Page 3: the trophy from the mock-up. */
+/** Page 3: the clapping hands and puzzle piece, for cheering a friend on. */
+@Composable
+internal fun CheerIllustration(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(R.drawable.onboarding_cheer),
+        contentDescription = null,
+        modifier = modifier,
+        contentScale = ContentScale.Fit,
+    )
+}
+
+/** Page 4: the trophy from the mock-up. */
 @Composable
 internal fun TrophyIllustration(modifier: Modifier = Modifier) {
     Image(

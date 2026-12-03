@@ -65,7 +65,7 @@ import com.example.spotconnect.ui.theme.onboardingYellowDark
 import com.example.spotconnect.ui.theme.onboardingYellowLight
 
 /*
- * The three welcome pages.
+ * The four welcome pages.
  *
  * This is the layout half: it holds no state and reports only the one action — Get started. The
  * pager is passed in so a preview can open on any page, and the pages themselves are described by
@@ -73,11 +73,11 @@ import com.example.spotconnect.ui.theme.onboardingYellowLight
  *
  * Every page is the same shape — a two-tone title, a subtitle with highlighted words, one
  * illustration, and on the last two a caption — so the differences live in the copy and the art
- * rather than in three near-copies of the layout.
+ * rather than in four near-copies of the layout.
  */
 
 /** The pages in the order they are swiped through. */
-internal enum class OnboardingStep { MEET, CONNECT, READY }
+internal enum class OnboardingStep { MEET, CONNECT, CHEER, READY }
 
 /**
  * The colours the welcome pages need beyond the Material scheme.
@@ -123,6 +123,9 @@ private val titleStyle =
 
 /** The Bluetooth artwork is 400 × 183. */
 private const val CONNECT_ASPECT = 400f / 183f
+
+/** The cheering artwork is 343 × 210. */
+private const val CHEER_ASPECT = 343f / 210f
 
 /** The trophy artwork is 203 × 229. */
 private const val TROPHY_ASPECT = 203f / 229f
@@ -235,10 +238,20 @@ internal fun OnboardingPage(
 
         // The subtitle, picture and caption form one group, centred in the space below the title.
         BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
-            // One subtitle line on the first page, two on the others; the last two pages also
-            // carry a caption. Those fixed heights leave the artwork its share of the space.
-            val subtitleHeight = if (step == OnboardingStep.MEET) 28.dp else 56.dp
-            val captionHeight = if (step == OnboardingStep.MEET) 0.dp else 60.dp
+            // One subtitle line on the first page, two on the others and three on the cheering
+            // page; the second and last pages also carry a caption. Those fixed heights leave the
+            // artwork its share of the space.
+            val subtitleHeight =
+                when (step) {
+                    OnboardingStep.MEET -> 28.dp
+                    OnboardingStep.CHEER -> 84.dp
+                    OnboardingStep.CONNECT, OnboardingStep.READY -> 56.dp
+                }
+            val captionHeight =
+                when (step) {
+                    OnboardingStep.MEET, OnboardingStep.CHEER -> 0.dp
+                    OnboardingStep.CONNECT, OnboardingStep.READY -> 60.dp
+                }
             val groupReserve = subtitleHeight + 35.dp + captionHeight
             val artSize =
                 minOf(
@@ -262,13 +275,17 @@ internal fun OnboardingPage(
                         BluetoothIllustration(
                             modifier = Modifier.width(artSize).aspectRatio(CONNECT_ASPECT),
                         )
+                    OnboardingStep.CHEER ->
+                        CheerIllustration(
+                            modifier = Modifier.width(artSize).aspectRatio(CHEER_ASPECT),
+                        )
                     OnboardingStep.READY ->
                         TrophyIllustration(
                             modifier = Modifier.height(artSize * 0.9f).aspectRatio(TROPHY_ASPECT),
                         )
                 }
 
-                if (step != OnboardingStep.MEET) {
+                if (step != OnboardingStep.MEET && step != OnboardingStep.CHEER) {
                     Spacer(modifier = Modifier.height(35.dp))
                     OnboardingCaption(step = step, palette = palette)
                 }
@@ -303,6 +320,21 @@ private fun OnboardingTitle(
                     text = stringResource(R.string.onboarding_title_connect_accent),
                     style = accentStyle,
                     phaseOffset = 12,
+                )
+            }
+
+        OnboardingStep.CHEER ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                WavyTitle(text = stringResource(R.string.onboarding_title_cheer_plain), style = style)
+                WavyTitle(
+                    text = stringResource(R.string.onboarding_title_cheer_accent),
+                    style = accentStyle,
+                    phaseOffset = 9,
+                )
+                WavyTitle(
+                    text = stringResource(R.string.onboarding_title_cheer_after),
+                    style = style,
+                    phaseOffset = 21,
                 )
             }
 
@@ -361,6 +393,14 @@ private fun OnboardingSubtitle(
                     CopyPart(stringResource(R.string.onboarding_subtitle_connect_after)),
                 )
 
+            OnboardingStep.CHEER ->
+                listOf(
+                    CopyPart(stringResource(R.string.onboarding_subtitle_cheer_before)),
+                    CopyPart(stringResource(R.string.onboarding_subtitle_cheer_spots), palette.green),
+                    CopyPart(stringResource(R.string.onboarding_subtitle_cheer_middle)),
+                    CopyPart(stringResource(R.string.onboarding_subtitle_cheer_goals), palette.yellow),
+                )
+
             OnboardingStep.READY ->
                 listOf(
                     CopyPart(stringResource(R.string.onboarding_subtitle_ready_before)),
@@ -398,7 +438,7 @@ private fun OnboardingCaption(
                     CopyPart(stringResource(R.string.onboarding_caption_ready_accent), palette.green),
                 )
 
-            OnboardingStep.MEET -> emptyList()
+            OnboardingStep.MEET, OnboardingStep.CHEER -> emptyList()
         }
 
     Text(
@@ -525,6 +565,14 @@ private fun OnboardingConnectPreview() = OnboardingPreview(OnboardingStep.CONNEC
 @Preview(showBackground = true, heightDp = 900, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun OnboardingConnectDarkPreview() = OnboardingPreview(OnboardingStep.CONNECT)
+
+@Preview(showBackground = true, heightDp = 900)
+@Composable
+private fun OnboardingCheerPreview() = OnboardingPreview(OnboardingStep.CHEER)
+
+@Preview(showBackground = true, heightDp = 900, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun OnboardingCheerDarkPreview() = OnboardingPreview(OnboardingStep.CHEER)
 
 @Preview(showBackground = true, heightDp = 900)
 @Composable
