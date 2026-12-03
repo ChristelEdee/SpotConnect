@@ -69,6 +69,7 @@ fun sectionFor(destination: NavDestination?): ScreenSection? =
 
         destination.hasRoute<LogInRoute>() ||
             destination.hasRoute<OnboardingRoute>() ||
+            destination.hasRoute<OnboardingReplayRoute>() ||
             destination.hasRoute<SignUpRoute>() -> ScreenSection.AUTH
 
         else -> null

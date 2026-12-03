@@ -107,6 +107,7 @@ private fun profileViewModel(): ProfileViewModel {
 @Composable
 fun ProfileScreen(
     onLogout: () -> Unit,
+    onViewIntro: () -> Unit = {},
     modifier: Modifier = Modifier,
     profileViewModel: ProfileViewModel = profileViewModel(),
     safety: BlockReportViewModel = blockReportViewModel(),
@@ -165,6 +166,7 @@ fun ProfileScreen(
             onRetry = profileViewModel::retry,
             onVisibilityChange = profileViewModel::setVisibility,
             onBlockedUsers = { safety.showBlockedUsers(true) },
+            onViewIntro = onViewIntro,
             onLogout = onLogout,
             onDeleteAccount = { profileViewModel.showNotice("Account deletion is not connected in this layout preview.") },
             permissionNotice = if (permissionsMissing) DISCOVERY_PERMISSION_MESSAGE else null,
@@ -199,6 +201,7 @@ fun ProfileContent(
     onRetry: () -> Unit = {},
     onVisibilityChange: (Boolean) -> Unit = {},
     onBlockedUsers: () -> Unit = {},
+    onViewIntro: () -> Unit = {},
     onLogout: () -> Unit = {},
     onDeleteAccount: () -> Unit = {},
     permissionNotice: String? = null,
@@ -258,7 +261,7 @@ fun ProfileContent(
 
         HorizontalDivider()
 
-        ProfileTextButtons(onBlockedUsers, onLogout, onDeleteAccount)
+        ProfileTextButtons(onBlockedUsers, onViewIntro, onLogout, onDeleteAccount)
     }
 }
 
@@ -426,13 +429,20 @@ fun FriendsList(state: ProfileUiState) {
     }
 }
 
-/** Displays the account links and passes clicks to the supplied actions. */
+/**
+ * Displays the intro link and the account links, and passes clicks to the supplied actions.
+ *
+ * "View intro again" replays the welcome pages over the profile; it does not reset the flag that
+ * keeps them from appearing on the next launch.
+ */
 @Composable
 fun ProfileTextButtons(
     onBlockedUsers: () -> Unit,
+    onViewIntro: () -> Unit,
     onLogout: () -> Unit,
     onDeleteAccount: () -> Unit,
 ) {
+    TextButton(onClick = onViewIntro, modifier = Modifier.fillMaxWidth()) { Text("View intro again", fontSize = 20.sp) }
     TextButton(onClick = onBlockedUsers, modifier = Modifier.fillMaxWidth()) { Text("Blocked users", fontSize = 20.sp) }
     TextButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Log out", fontSize = 20.sp) }
     TextButton(onClick = onDeleteAccount, modifier = Modifier.fillMaxWidth()) {

@@ -141,13 +141,21 @@ fun Router(modifier: Modifier = Modifier) {
                         OnboardingScreen(onFinished = navigator::completeOnboarding)
                     }
 
+                    // The same pages, opened from the profile: finishing them goes back there instead
+                    // of into the app, and the onboarding flag is already saved.
+                    composable<OnboardingReplayRoute> {
+                        OnboardingScreen(onFinished = { navigator.back() })
+                    }
+
                     composable<HomeRoute> { HomeScreenRoute() }
                     composable<SocialRoute> { SocialScreen(requestsViewModel = requestsViewModel) }
                     composable<HistoryRoute> { HistoryScreen() }
 
                     // Logging out from the profile shares the sign-out above, so the button and a
                     // confirmed back press cannot drift apart.
-                    composable<ProfileRoute> { ProfileScreen(onLogout = signOut) }
+                    composable<ProfileRoute> {
+                        ProfileScreen(onLogout = signOut, onViewIntro = navigator::replayOnboarding)
+                    }
                 }
             }
         }

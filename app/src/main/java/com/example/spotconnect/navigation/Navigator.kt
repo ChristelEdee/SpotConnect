@@ -78,6 +78,19 @@ class Navigator(
     }
 
     /**
+     * Replay the welcome pages over the screen the user is on (issue #82).
+     *
+     * The pages are pushed onto the stack rather than replacing it, so closing them returns to the
+     * profile they were opened from. The onboarding flag is left alone: the flag was already saved,
+     * and finishing the pages again only writes the same value.
+     */
+    fun replayOnboarding() {
+        navController.navigate(OnboardingReplayRoute) {
+            launchSingleTop = true
+        }
+    }
+
+    /**
      * Select a tab.
      *
      * The tabs are siblings and Home is the first of them, so the stack is popped back to Home
