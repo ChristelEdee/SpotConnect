@@ -14,6 +14,7 @@ import com.example.spotconnect.data.remote.ReportRemoteSource
 import com.example.spotconnect.data.remote.UserRemoteSource
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.data.sync.DataSyncer
+import com.example.spotconnect.data.local.NotificationRepository
 
 /**
  * The app-wide objects a screen may ask for.
@@ -67,4 +68,7 @@ interface AppServices {
 
     /** The newest person met, and the profile the encounter notification asked to open. */
     val encounterAlerts: EncounterAlerts
+
+    /** People met and new friends for the notifications panel. */
+    val notifications: NotificationRepository
 }
