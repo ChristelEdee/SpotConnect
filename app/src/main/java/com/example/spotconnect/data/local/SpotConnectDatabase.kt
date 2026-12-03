@@ -18,6 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PendingWrite::class,
         PendingSighting::class,
         CachedSharedDailyActivity::class,
+        DismissedNotification::class,
     ],
     version = 7,
     // Schema JSON export is off until a schema directory is configured in the Gradle build.
@@ -41,6 +42,8 @@ abstract class SpotConnectDatabase : RoomDatabase() {
     abstract fun pendingSightingDao(): PendingSightingDao
 
     abstract fun sharedDailyActivityDao(): SharedDailyActivityDao
+
+    abstract fun dismissedNotificationDao(): DismissedNotificationDao
 
     companion object {
         /** Adds a viewer-scoped cache without altering private activity or queued writes. */
@@ -160,13 +163,22 @@ abstract class SpotConnectDatabase : RoomDatabase() {
                 }
             }
 
-        // Version 6 adds the onboarding flag. Every account already cached on the phone is marked
-        // as having seen the welcome pages, so the flow belongs to sign-ups from here on.
+        // Version 6 adds the onboarding flag and adds the notifications the user dismissed, so
+        // they stay hidden after a relaunch. Only a new table, so nothing else is touched. Every
+        // account already cached on the phone is marked as having seen the welcome pages, so the
+        // flow belongs to sign-ups from here on.
         val MIGRATION_5_6 =
             object : Migration(5, 6) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL("ALTER TABLE `user` ADD COLUMN `onboarded` INTEGER NOT NULL DEFAULT 0")
                     db.execSQL("UPDATE `user` SET `onboarded` = 1")
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `dismissed_notification` (" +
+                                "`ownerId` TEXT NOT NULL, " +
+                                "`itemId` TEXT NOT NULL, " +
+                                "`dismissedAt` INTEGER NOT NULL, " +
+                                "PRIMARY KEY(`ownerId`, `itemId`))",
+                    )
                 }
             }
     }
