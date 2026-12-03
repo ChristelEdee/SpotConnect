@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_bell">Notifications</string>
+    <plurals name="notifications_bell_unread">
+        <item quantity="one">Notifications, %d new</item>
+        <item quantity="other">Notifications, %d new</item>
+    </plurals>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_clear_all">Clear all</string>
+    <string name="notifications_recently_connected">Recently connected</string>
+    <string name="notifications_empty">Nothing new yet</string>
+    <string name="notifications_error">Couldn\'t load notifications.</string>
+    <string name="notifications_met">You crossed paths with %1$s</string>
+    <string name="notifications_new_friend">You and %1$s are now friends</string>
+    <string name="notifications_someone">Someone</string>
+    <string name="notifications_dismiss">Dismiss notification about %1$s</string>
+</resources>
