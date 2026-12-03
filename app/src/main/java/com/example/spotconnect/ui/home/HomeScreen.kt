@@ -94,6 +94,15 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth().height(240.dp),
                 showBorder = true,
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            // Says plainly that the map never sends a position anywhere.
+            Text(
+                text = stringResource(R.string.privacy_location_not_uploaded),
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
