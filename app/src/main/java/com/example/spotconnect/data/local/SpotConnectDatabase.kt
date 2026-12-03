@@ -174,10 +174,10 @@ abstract class SpotConnectDatabase : RoomDatabase() {
                     db.execSQL("UPDATE `user` SET `onboarded` = 1")
                     db.execSQL(
                         "CREATE TABLE IF NOT EXISTS `dismissed_notification` (" +
-                                "`ownerId` TEXT NOT NULL, " +
-                                "`itemId` TEXT NOT NULL, " +
-                                "`dismissedAt` INTEGER NOT NULL, " +
-                                "PRIMARY KEY(`ownerId`, `itemId`))",
+                            "`ownerId` TEXT NOT NULL, " +
+                            "`itemId` TEXT NOT NULL, " +
+                            "`dismissedAt` INTEGER NOT NULL, " +
+                            "PRIMARY KEY(`ownerId`, `itemId`))",
                     )
                 }
             }

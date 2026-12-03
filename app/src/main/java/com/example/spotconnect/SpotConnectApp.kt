@@ -197,7 +197,6 @@ class SpotConnectApp :
         NotificationRepository(db.encounterDao(), db.friendshipDao(), db.dismissedNotificationDao())
     }
 
-
     private companion object {
         const val TAG = "SpotConnectApp"
     }

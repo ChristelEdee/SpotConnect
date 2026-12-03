@@ -8,13 +8,13 @@ import com.example.spotconnect.data.local.CacheMirror
 import com.example.spotconnect.data.local.DailyActivityRepository
 import com.example.spotconnect.data.local.EncounterRepository
 import com.example.spotconnect.data.local.FriendshipRepository
+import com.example.spotconnect.data.local.NotificationRepository
 import com.example.spotconnect.data.local.SharedDailyActivityRepository
 import com.example.spotconnect.data.local.UserRepository
 import com.example.spotconnect.data.remote.ReportRemoteSource
 import com.example.spotconnect.data.remote.UserRemoteSource
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.data.sync.DataSyncer
-import com.example.spotconnect.data.local.NotificationRepository
 
 /**
  * The app-wide objects a screen may ask for.
