@@ -26,3 +26,6 @@ firestore-debug.log
 keystore.jks
 /.freebuff
 /.cloud-attachments
+
+# Build output from the release variant
+/app/release/
