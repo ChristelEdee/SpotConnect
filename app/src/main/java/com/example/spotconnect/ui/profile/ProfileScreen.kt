@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.spotconnect.R
 import com.example.spotconnect.ble.BlePermissions
 import com.example.spotconnect.data.local.RoomProfileDataSource
 import com.example.spotconnect.layout.LocalTopBarInset
@@ -235,6 +237,15 @@ fun ProfileContent(
         DailyStepGoalRow(state.profile.dailyStepGoal, state.todaySteps)
 
         VisibilitySwitch(state, onVisibilityChange)
+
+        // Says plainly that location never leaves the phone, beside the visibility setting.
+        Text(
+            text = stringResource(R.string.privacy_location_not_uploaded),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
 
         permissionNotice?.let { message ->
             HorizontalDivider()
