@@ -16,10 +16,9 @@
     <string name="onboarding_title_connect_accent">connect…</string>
     <string name="onboarding_subtitle_connect_before">Uses</string>
     <string name="onboarding_subtitle_connect_accent">Bluetooth</string>
-    <string name="onboarding_subtitle_connect_after">to connect to other users</string>
-    <string name="onboarding_caption_connect_before">Without</string>
-    <string name="onboarding_caption_connect_accent">bothering</string>
-    <string name="onboarding_caption_connect_after">you!</string>
+    <string name="onboarding_subtitle_connect_after">to locally connect to other users</string>
+    <string name="onboarding_caption_connect_before">Without requiring your</string>
+    <string name="onboarding_caption_connect_accent">location!</string>
 
     <!-- Page 3: cheering friends on when they meet new spots or reach a goal. -->
     <string name="onboarding_title_cheer_plain">Cheer and</string>
