@@ -124,9 +124,6 @@ private val titleStyle =
 /** The Bluetooth artwork is 400 × 183. */
 private const val CONNECT_ASPECT = 400f / 183f
 
-/** The cheering artwork is 343 × 210. */
-private const val CHEER_ASPECT = 343f / 210f
-
 /** The trophy artwork is 203 × 229. */
 private const val TROPHY_ASPECT = 203f / 229f
 
@@ -275,10 +272,7 @@ internal fun OnboardingPage(
                         BluetoothIllustration(
                             modifier = Modifier.width(artSize).aspectRatio(CONNECT_ASPECT),
                         )
-                    OnboardingStep.CHEER ->
-                        CheerIllustration(
-                            modifier = Modifier.width(artSize).aspectRatio(CHEER_ASPECT),
-                        )
+                    OnboardingStep.CHEER -> CheerIllustration(modifier = Modifier.size(artSize))
                     OnboardingStep.READY ->
                         TrophyIllustration(
                             modifier = Modifier.height(artSize * 0.9f).aspectRatio(TROPHY_ASPECT),

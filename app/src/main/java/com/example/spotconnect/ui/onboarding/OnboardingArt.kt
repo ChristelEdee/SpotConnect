@@ -2,7 +2,13 @@ package com.example.spotconnect.ui.onboarding
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -11,8 +17,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.example.spotconnect.R
@@ -23,8 +31,8 @@ import kotlin.math.sqrt
  * The four welcome illustrations, built from the supplied artwork.
  *
  * Page 1 places the two Spots inside the orbit rings the mock-up draws around them: each set of
- * rings reaches the middle of the art, so the outermost rings meet there. Pages 2, 3 and 4 show the
- * Bluetooth, cheering and trophy artwork as it is.
+ * rings reaches the middle of the art, so the outermost rings meet there. Pages 2 and 4 show the
+ * Bluetooth and trophy artwork as it is; page 3 draws the two reaction emoji instead.
  */
 
 /** Page 1: the blue and green Spots, their orbit rings meeting at the centre. */
@@ -101,15 +109,34 @@ internal fun BluetoothIllustration(modifier: Modifier = Modifier) {
     )
 }
 
-/** Page 3: the clapping hands and puzzle piece, for cheering a friend on. */
+/** How much of the illustration's width each emoji takes, leaving room for the gap between them. */
+private const val EMOJI_SHARE = 0.42f
+
+/**
+ * Page 3: the clap and puzzle emoji, the same two the friend updates use.
+ *
+ * They are drawn by the system emoji font rather than shipped as artwork, so they match what the
+ * user sees on the Social screen and stay sharp at every size.
+ */
 @Composable
 internal fun CheerIllustration(modifier: Modifier = Modifier) {
-    Image(
-        painter = painterResource(R.drawable.onboarding_cheer),
-        contentDescription = null,
-        modifier = modifier,
-        contentScale = ContentScale.Fit,
-    )
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+        // Emoji are text, so they are sized from the width in dp. toSp keeps them the same
+        // physical size whatever the user's font scale is, as the artwork on the other pages does.
+        val emojiSize = with(LocalDensity.current) { (maxWidth * EMOJI_SHARE).toSp() }
+        // The emoji are far larger than body text, so the line height has to grow with them or the
+        // row would measure at the theme's 24sp line and the glyphs would spill outside it.
+        val emojiStyle = LocalTextStyle.current.copy(fontSize = emojiSize, lineHeight = emojiSize * 1.2f)
+
+        Row(
+            modifier = Modifier.clearAndSetSemantics {},
+            horizontalArrangement = Arrangement.spacedBy(maxWidth * 0.04f),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = "👏", style = emojiStyle)
+            Text(text = "🧩", style = emojiStyle)
+        }
+    }
 }
 
 /** Page 4: the trophy from the mock-up. */

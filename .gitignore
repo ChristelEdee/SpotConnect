@@ -23,3 +23,6 @@ local.properties
 firebase-debug.log
 firestore-debug.log
 /.firebase
+keystore.jks
+/.freebuff
+/.cloud-attachments
