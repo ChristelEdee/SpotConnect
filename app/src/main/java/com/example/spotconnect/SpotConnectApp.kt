@@ -16,6 +16,7 @@ import com.example.spotconnect.data.local.CacheMirror
 import com.example.spotconnect.data.local.DailyActivityRepository
 import com.example.spotconnect.data.local.EncounterRepository
 import com.example.spotconnect.data.local.FriendshipRepository
+import com.example.spotconnect.data.local.NotificationRepository
 import com.example.spotconnect.data.local.PendingWriteDao
 import com.example.spotconnect.data.local.SharedDailyActivityRepository
 import com.example.spotconnect.data.local.SpotConnectDatabase
@@ -191,6 +192,11 @@ class SpotConnectApp :
             log = { message -> Log.i(TAG, message) },
         )
     }
+
+    override val notifications: NotificationRepository by lazy {
+        NotificationRepository(db.encounterDao(), db.friendshipDao(), db.dismissedNotificationDao())
+    }
+
 
     private companion object {
         const val TAG = "SpotConnectApp"
