@@ -73,7 +73,8 @@ fun screenKeyOf(destination: NavDestination?): ScreenKey? =
         destination == null -> null
         destination.hasRoute<LogInRoute>() -> ScreenKey.LOG_IN
         destination.hasRoute<SignUpRoute>() -> ScreenKey.SIGN_UP
-        destination.hasRoute<OnboardingRoute>() -> ScreenKey.ONBOARDING
+        destination.hasRoute<OnboardingRoute>() ||
+            destination.hasRoute<OnboardingReplayRoute>() -> ScreenKey.ONBOARDING
         destination.hasRoute<HomeRoute>() -> ScreenKey.HOME
         destination.hasRoute<SocialRoute>() -> ScreenKey.SOCIAL
         destination.hasRoute<HistoryRoute>() -> ScreenKey.HISTORY

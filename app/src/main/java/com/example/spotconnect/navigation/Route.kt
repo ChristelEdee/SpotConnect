@@ -56,6 +56,16 @@ data object SignUpRoute : Route
 @Serializable
 data object OnboardingRoute : Route
 
+/**
+ * The welcome pages, replayed from the profile (issue #82).
+ *
+ * It shows the same pages as [OnboardingRoute], but it is pushed over the screen the user is on and
+ * closes back to it, so watching the intro again neither enters the app at Home nor changes the
+ * account's onboarding flag.
+ */
+@Serializable
+data object OnboardingReplayRoute : Route
+
 /** Today's steps, the step goal and the people met recently. */
 @Serializable
 data object HomeRoute : Route
