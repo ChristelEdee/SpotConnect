@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
 import com.example.spotconnect.navigation.LocalNavigator
 import com.example.spotconnect.navigation.ProfileRoute
+import com.example.spotconnect.ui.notifications.NotificationsButton
 
 /** The height of the bar below the status bar; [MainLayout] adds the status bar to it. */
 internal val AppTopBarHeight = 56.dp
@@ -71,15 +72,7 @@ fun AppTopBar(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Notifications are not implemented yet. The button is kept so the bar matches the mock-up.
-            IconButton(onClick = {}) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_bell),
-                    contentDescription = "Notifications",
-                    modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
+            NotificationsButton()
             Spacer(modifier = Modifier.width(4.dp))
             ProfileButton(onClick = { navigator.selectTab(ProfileRoute) })
         }
