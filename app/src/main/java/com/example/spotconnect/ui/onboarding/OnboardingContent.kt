@@ -423,7 +423,6 @@ private fun OnboardingCaption(
                 listOf(
                     CopyPart(stringResource(R.string.onboarding_caption_connect_before)),
                     CopyPart(stringResource(R.string.onboarding_caption_connect_accent), palette.red),
-                    CopyPart(stringResource(R.string.onboarding_caption_connect_after)),
                 )
 
             OnboardingStep.READY ->
