@@ -22,6 +22,9 @@ AI was used in the following **_specific situations_**:
 - Recording encounters offline and skipping blocked users (Makan - The rules came from our design document: the 30-minute cooldown, no exact location and blocked users never recorded. AI was used to write the database migration and the unit tests.)
 - Telling incoming and sent friend requests apart (Makan - Based on beta tester feedback. AI was used to redesign the Requests tab, fix a cut-off avatar letter at large font sizes, and write the tests, checked with screenshots at normal and large text.)
 - Commit messages and pull request descriptions for the changes above (Makan - AI drafted them; I read them and made the commits and pull requests myself.)
+- Encounter alert: notification and Home card (Léa-Maude - Following the privacy and blocking rules from our design document. AI helped write the alert logic, the Home card and the unit tests. I manually had to fix bugs the tests caught, fixed the lint errors and tested it on the emulator.)
+- Notifications panel for the bell (Léa-Maude - Based on beta tester feedback. AI helped implement the dismissed-notifications table and the panel. I limited it to recent connections.)
+- Pull request descriptions for the changes above (Léa-Maude - AI created a first version and I read through, manually changed details for more accuracy and made the pull requests myself.)
 
 ## Appendix
 
