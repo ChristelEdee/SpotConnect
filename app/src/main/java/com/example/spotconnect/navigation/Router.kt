@@ -20,6 +20,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.spotconnect.layout.LogOutPrompt
 import com.example.spotconnect.layout.MainLayout
 import com.example.spotconnect.provider.LocalAppServices
+import com.example.spotconnect.ui.about.AboutUsScreen
 import com.example.spotconnect.ui.history.HistoryScreen
 import com.example.spotconnect.ui.login.LogInScreen
 import com.example.spotconnect.ui.login.SignUpScreen
@@ -150,6 +151,9 @@ fun Router(modifier: Modifier = Modifier) {
                     composable<HomeRoute> { HomeScreenRoute() }
                     composable<SocialRoute> { SocialScreen(requestsViewModel = requestsViewModel) }
                     composable<HistoryRoute> { HistoryScreen() }
+
+                    // Opened from the info button in the top bar; back returns to the screen below.
+                    composable<AboutUsRoute> { AboutUsScreen() }
 
                     // Logging out from the profile shares the sign-out above, so the button and a
                     // confirmed back press cannot drift apart.

@@ -2,7 +2,6 @@ package com.example.spotconnect.layout
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
 import com.example.spotconnect.navigation.LocalNavigator
@@ -36,8 +36,8 @@ internal val AppTopBarHeight = 56.dp
  * The bar above every screen behind the sign-in gate.
  *
  * The mock-up puts no title here: the screen's own heading is the page's title, so the bar only
- * holds the controls that belong to the app rather than to a screen. Both sit on the right —
- * notifications first, which is styled but not wired up yet, and then the profile picture button,
+ * holds the controls that belong to the app rather than to a screen. The info button sits on the left;
+ * notifications, which is styled but not wired up yet, and the profile picture button sit on the right,
  * which is how the profile is reached now that it is no longer a tab.
  *
  * The bar is painted in the page's own background and fades out towards its bottom edge. It floats
@@ -69,13 +69,27 @@ fun AppTopBar(modifier: Modifier = Modifier) {
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .height(AppTopBarHeight)
                     .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            AboutButton(onClick = navigator::openAboutUs)
+            Spacer(modifier = Modifier.weight(1f))
             NotificationsButton()
             Spacer(modifier = Modifier.width(4.dp))
             ProfileButton(onClick = { navigator.selectTab(ProfileRoute) })
         }
+    }
+}
+
+/** The small info button on the left of the top bar: opens the About us screen. */
+@Composable
+private fun AboutButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painter = painterResource(R.drawable.ic_info),
+            contentDescription = stringResource(R.string.about_us_title),
+            modifier = Modifier.size(22.dp),
+            tint = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

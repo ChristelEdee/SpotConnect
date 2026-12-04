@@ -87,3 +87,12 @@ data object HistoryRoute : Route
  */
 @Serializable
 data object ProfileRoute : Route
+
+/**
+ * What the app is, opened from the info button in the top bar.
+ *
+ * The screen is pushed over the tab the user is on, so back returns there. Its page is empty for
+ * now: the green "About us" heading is the whole content.
+ */
+@Serializable
+data object AboutUsRoute : Route
