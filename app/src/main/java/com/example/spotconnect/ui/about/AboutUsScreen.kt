@@ -18,7 +18,6 @@ import com.example.spotconnect.R
 import com.example.spotconnect.layout.LocalTopBarInset
 import com.example.spotconnect.ui.theme.SpotConnectTheme
 
-
 @Composable
 fun AboutUsScreen(modifier: Modifier = Modifier) {
     Column(
