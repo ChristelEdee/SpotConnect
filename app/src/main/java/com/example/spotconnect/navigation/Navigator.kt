@@ -50,6 +50,18 @@ class Navigator(
     fun canGoBack(): Boolean = navController.previousBackStackEntry != null
 
     /**
+     * Open the About us screen.
+     *
+     * `launchSingleTop` keeps a second tap on the info button from stacking another copy while the
+     * screen is already open; back then returns to the screen the user came from.
+     */
+    fun openAboutUs() {
+        navController.navigate(AboutUsRoute) {
+            launchSingleTop = true
+        }
+    }
+
+    /**
      * Take the user into the app after they log in or sign up.
      *
      * The stack is popped through Log In inclusively, so both the sign-in screen and Sign Up (when

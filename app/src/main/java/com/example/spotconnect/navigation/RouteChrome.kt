@@ -65,7 +65,8 @@ fun sectionFor(destination: NavDestination?): ScreenSection? =
         destination.hasRoute<HomeRoute>() ||
             destination.hasRoute<SocialRoute>() ||
             destination.hasRoute<HistoryRoute>() ||
-            destination.hasRoute<ProfileRoute>() -> ScreenSection.MAIN
+            destination.hasRoute<ProfileRoute>() ||
+            destination.hasRoute<AboutUsRoute>() -> ScreenSection.MAIN
 
         destination.hasRoute<LogInRoute>() ||
             destination.hasRoute<OnboardingRoute>() ||
