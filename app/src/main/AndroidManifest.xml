@@ -9,14 +9,14 @@
     <!-- Needed on Android 10+ to read the step counter. -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
-    <!-- Location, Android 11 and older: below Android 12 a scan result is only delivered to an app
-         that holds a location grant. From Android 12 on, discovery does not need location at all. -->
-    <uses-permission
-        android:name="android.permission.ACCESS_FINE_LOCATION"
-        android:maxSdkVersion="30" />
-    <uses-permission
-        android:name="android.permission.ACCESS_COARSE_LOCATION"
-        android:maxSdkVersion="30" />
+    <!-- Location. Discovery itself needs it only below Android 12, where a scan result is only
+         delivered to an app holding a grant. The Home map needs it on every version: a fix is taken
+         when the user meets somebody new, stored in Room on this phone, and never uploaded (see
+         docs/nearby-spots.md). The map asks for precise on Android 12+, because an approximate fix
+         is fuzzed to a street or more; coarse is requested in the same call, as the platform
+         requires, and the user may still answer with approximate. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Bluetooth on Android 11 and older. Granted at install time there, never asked for. -->
     <uses-permission

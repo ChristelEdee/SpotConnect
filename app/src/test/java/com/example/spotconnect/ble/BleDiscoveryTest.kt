@@ -5,6 +5,7 @@ import com.example.spotconnect.data.local.Encounter
 import com.example.spotconnect.data.local.PendingSighting
 import com.example.spotconnect.data.local.PendingSightingDao
 import com.example.spotconnect.data.session.SessionProvider
+import com.example.spotconnect.location.SpotLocation
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -25,11 +26,13 @@ class BleDiscoveryTest {
     private val service = FakeService()
 
     private val encounters = mutableListOf<Encounter>()
+    private val spotFixes = mutableListOf<SpotLocation?>()
     private val resolvedTokens = mutableListOf<String>()
     private val knownTokens = mutableMapOf<String, String>()
     private val deletedUsers = mutableListOf<String>()
 
     private var permissionsGranted = true
+    private var fix: SpotLocation? = null
     private var issued = 0
     private val visibility = MutableStateFlow(true)
     private val hiddenUsers = mutableSetOf<String>()
@@ -52,10 +55,12 @@ class BleDiscoveryTest {
                 resolvedTokens += token
                 knownTokens[token]
             },
-            saveEncounter = { encounter ->
+            saveEncounter = { encounter, fix ->
                 encounters += encounter
+                spotFixes += fix
                 true
             },
+            locate = { fix },
             pendingSightings = pendingSightings,
             permissionsGranted = { permissionsGranted },
             watchVisible = { visibility },
@@ -333,6 +338,36 @@ class BleDiscoveryTest {
             // The very first one heard is the one that made room.
             val oldest = SpotAdvertisements.encode(ByteArray(SpotAdvertisements.TOKEN_BYTES) { position -> if (position == 0) 0 else 9 })
             assertFalse(pendingSightings.rows.any { it.token == oldest })
+        }
+
+    @Test
+    fun aKeptSightingPinsWhereItWasHeardNotWhereItResolved() =
+        runTest {
+            session.ids.value = "a"
+            fix = SpotLocation(45.5, -73.6)
+            val first = discovery()
+            first.start()
+            runCurrent()
+
+            val other = ByteArray(SpotAdvertisements.TOKEN_BYTES) { 6 }
+            val token = SpotAdvertisements.encode(other)
+            scanner.deliver(other)
+            runCurrent()
+            assertEquals(45.5, pendingSightings.rows.single().latitude!!, 0.0)
+
+            // Closed while offline, moved somewhere else, then the token resolves.
+            first.stop()
+            runCurrent()
+            fix = SpotLocation(48.4, -89.2)
+            knownTokens[token] = "f"
+            val second = discovery()
+            second.start()
+            advanceTimeBy(RETRY_DELAY_MILLIS + 1)
+            runCurrent()
+
+            val spot = spotFixes.single()
+            assertEquals(45.5, spot!!.latitude, 0.0)
+            assertEquals(-73.6, spot.longitude, 0.0)
         }
 
     private class FakeSession : SessionProvider {

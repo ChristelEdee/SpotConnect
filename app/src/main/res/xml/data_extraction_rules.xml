@@ -1,19 +1,48 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Backup and device transfer from Android 12 on.
+
+   The spots on the Home map, and the fixes of sightings still waiting to resolve, are the only
+   location this app stores. They live in their own database, `spotconnect_spots.db`, so that file
+   (and its -wal, -shm and -journal sidecars) can be excluded here and in `backup_rules.xml`: a cloud
+   backup and a transfer to another phone both leave them behind, and nothing else does.
+
+   The osmdroid tile cache is location too: which tiles were fetched says which part of the map was
+   looked at, so it is excluded from both a cloud backup and a device transfer.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude
+            domain="database"
+            path="spotconnect_spots.db" />
+        <exclude
+            domain="database"
+            path="spotconnect_spots.db-journal" />
+        <exclude
+            domain="database"
+            path="spotconnect_spots.db-wal" />
+        <exclude
+            domain="database"
+            path="spotconnect_spots.db-shm" />
+        <exclude
+            domain="file"
+            path="osmdroid" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude
+            domain="database"
+            path="spotconnect_spots.db" />
+        <exclude
+            domain="database"
+            path="spotconnect_spots.db-journal" />
+        <exclude
+            domain="database"
+            path="spotconnect_spots.db-wal" />
+        <exclude
+            domain="database"
+            path="spotconnect_spots.db-shm" />
+        <exclude
+            domain="file"
+            path="osmdroid" />
     </device-transfer>
-    -->
 </data-extraction-rules>

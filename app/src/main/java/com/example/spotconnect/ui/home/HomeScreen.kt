@@ -2,7 +2,6 @@ package com.example.spotconnect.ui.home
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.spotconnect.R
 import com.example.spotconnect.layout.LocalTopBarInset
+import com.example.spotconnect.location.SpotLocation
 import com.example.spotconnect.ui.components.BarChart
 import com.example.spotconnect.ui.components.BarChartEntry
 import com.example.spotconnect.ui.components.HalftoneBackground
@@ -50,8 +50,8 @@ import java.util.Date
 import java.util.Locale
 
 // Home screen (issue #9), based on the Home mock-up in the Milestone 2b design document.
-// HomeRoute supplies the step count and database summary. The map is deferred (see the
-// design document); sample data is used only by previews.
+// HomeRoute supplies the step count and database summary, including the spots for the map, whose
+// pins and tiles never come from the cloud. Sample data is used only by previews.
 
 /** Draws Home from supplied state and actions, without creating a ViewModel or sensor. */
 @Composable
@@ -61,6 +61,12 @@ fun HomeScreen(
     onStepCountActionClick: () -> Unit,
     modifier: Modifier = Modifier,
     alertCard: @Composable () -> Unit = {},
+    // The phone's own fix, so the map opens where the user is; HomeRoute supplies it.
+    userLocation: SpotLocation? = null,
+    // True when location is off, so the map card says so instead of drawing an empty map.
+    locationBlocked: Boolean = false,
+    // Only a test turns this off, so rendering Home never calls the shared tile server.
+    downloadMapTiles: Boolean = true,
 ) {
     val topBarInset = LocalTopBarInset.current
     Box(modifier = modifier.fillMaxSize()) {
@@ -89,10 +95,28 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(32.dp))
             SpotsCrossedText(count = summary.spotsCrossedRecently)
             Spacer(modifier = Modifier.height(16.dp))
-            PlaceholderBox(
-                label = stringResource(R.string.home_map_placeholder),
+            // Pins come from this phone's own table of where the user met somebody, never from the
+            // cloud, which is what keeps the location promise on the profile page true.
+            SpotsMap(
+                spots = summary.metSpots,
+                userLocation = userLocation,
+                locationBlocked = locationBlocked,
                 modifier = Modifier.fillMaxWidth().height(240.dp),
-                showBorder = true,
+                downloadTiles = downloadMapTiles,
+            )
+            // The OpenStreetMap licence requires this next to the map. It is a line of text below
+            // the card rather than an overlay, so the map's own edge can never clip it.
+            Text(
+                text = stringResource(R.string.home_map_attribution),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.home_map_local_note),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(8.dp))
             // Says plainly that the map never sends a position anywhere.
@@ -357,37 +381,6 @@ private fun SpotsCrossedText(
         textAlign = TextAlign.Center,
         color = MaterialTheme.colorScheme.onSurface,
     )
-}
-
-// Grey stand-in for content that isn't built yet (the map).
-@Composable
-private fun PlaceholderBox(
-    label: String,
-    modifier: Modifier = Modifier,
-    showBorder: Boolean = false,
-) {
-    val shape = RoundedCornerShape(16.dp)
-    val borderModifier =
-        if (showBorder) {
-            Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape)
-        } else {
-            Modifier
-        }
-
-    Box(
-        modifier =
-            modifier
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .then(borderModifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
 }
 
 @Preview(showBackground = true)

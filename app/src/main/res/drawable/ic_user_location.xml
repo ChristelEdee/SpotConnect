@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The user's own position: a filled dot with a light ring, so it reads against any map colour and
+     stays sharp at every zoom. Drawn rather than shipped as a bitmap, like the spot pin. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2a10,10 0 1,0 0,20a10,10 0 1,0 0,-20" />
+    <path
+        android:fillColor="#FF2E7D32"
+        android:pathData="M12,5a7,7 0 1,0 0,14a7,7 0 1,0 0,-14" />
+</vector>

@@ -5,6 +5,7 @@ import com.example.spotconnect.data.local.Encounter
 import com.example.spotconnect.data.local.PendingSighting
 import com.example.spotconnect.data.local.PendingSightingDao
 import com.example.spotconnect.data.session.SessionProvider
+import com.example.spotconnect.location.SpotLocation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -33,7 +34,8 @@ import kotlinx.coroutines.sync.withLock
  * hidden their profile is not recorded at all, and the encounter is stored through [saveEncounter],
  * which applies the per-pair cooldown and skips blocked pairs. A token that cannot be resolved yet,
  * offline for example, is kept in [pendingSightings] and retried, so it still becomes an encounter
- * at the time it was heard, even after the app was closed in between.
+ * at the time it was heard, even after the app was closed in between. The fix taken at hearing time
+ * is kept with it, so a sighting retried in another place still pins the meeting where it happened.
  *
  * The class has no Android dependency so the whole lifecycle can be unit tested; the platform
  * pieces are behind [TokenAdvertiser], [TokenScanner] and [DiscoveryService].
@@ -46,7 +48,10 @@ class BleDiscovery(
     private val rotateToken: suspend (userId: String) -> BluetoothToken,
     private val deleteTokens: suspend (userId: String) -> Unit,
     private val resolveToken: suspend (token: String) -> String?,
-    private val saveEncounter: suspend (Encounter) -> Boolean,
+    // The second argument is the fix taken when the token was heard, for a sighting that had to be
+    // retried; null when the encounter is being saved right away.
+    private val saveEncounter: suspend (Encounter, SpotLocation?) -> Boolean,
+    private val locate: suspend () -> SpotLocation? = { null },
     private val pendingSightings: PendingSightingDao,
     private val permissionsGranted: () -> Boolean,
     private val watchVisible: (userId: String) -> Flow<Boolean> = { flowOf(true) },
@@ -294,7 +299,7 @@ class BleDiscovery(
                             isDiscoverable = isDiscoverable,
                         )
                 }
-                if (isDiscoverable) recordEncounter(owner, other, sighting.seenAt)
+                if (isDiscoverable) recordEncounter(owner, other, sighting.seenAt, sighting.spottedAt())
                 runCatching { pendingSightings.delete(owner, sighting.token) }
             }
         }
@@ -304,11 +309,12 @@ class BleDiscovery(
         ownerId: String,
         otherUserId: String,
         seenAt: Long,
+        spottedAt: SpotLocation? = null,
     ) {
         if (otherUserId == ownerId) return
         // A false result means the pair already met inside the cooldown, which is expected.
         runCatching {
-            saveEncounter(Encounter(ownerId = ownerId, otherUserId = otherUserId, time = seenAt))
+            saveEncounter(Encounter(ownerId = ownerId, otherUserId = otherUserId, time = seenAt), spottedAt)
         }.onFailure { error -> log("could not save an encounter: ${error.javaClass.simpleName}") }
     }
 
@@ -317,10 +323,28 @@ class BleDiscovery(
         token: String,
         seenAt: Long,
     ) {
+        // The fix is taken now, while the phone is still where the token was heard: a sighting
+        // retried from another place must not pin that place.
+        val fix = runCatching { locate() }.getOrNull()
         runCatching {
-            pendingSightings.save(PendingSighting(ownerId = ownerId, token = token, seenAt = seenAt))
+            pendingSightings.save(
+                PendingSighting(
+                    ownerId = ownerId,
+                    token = token,
+                    seenAt = seenAt,
+                    latitude = fix?.latitude,
+                    longitude = fix?.longitude,
+                ),
+            )
             pendingSightings.keepNewest(ownerId, MAX_PENDING)
         }.onFailure { error -> log("could not keep a sighting to retry: ${error.javaClass.simpleName}") }
+    }
+
+    /** The fix stored with a sighting, when one was taken, as a point on the map. */
+    private fun PendingSighting.spottedAt(): SpotLocation? {
+        val latitude = latitude ?: return null
+        val longitude = longitude ?: return null
+        return SpotLocation(latitude, longitude)
     }
 
     /** A token already looked up, and whether the user behind it may still be recorded. */

@@ -63,7 +63,7 @@ stays connectable even though nothing connects.
 | Profile visible again | discovery starts again with a fresh token |
 | Token close to expiry | rotated and re-advertised in place every 15 minutes check, one hour before `validDate` |
 | Sighting | skip own token, resolve via `tokens/{token}`, then `EncounterRepository.saveEncounter` |
-| Unresolved sighting | kept in Room (`pending_sighting`) and retried every 60 s while discovery runs, for up to a day; it is recorded at the time it was heard |
+| Unresolved sighting | kept in Room (`pending_sighting`, in the spots database that no backup includes) and retried every 60 s while discovery runs, for up to a day; it is recorded at the time it was heard |
 | Service recreated after process death | re-checks the session, stops itself if signed out, otherwise restarts discovery |
 
 Resolution results are cached in memory (10 minutes for a known token, 2 minutes for an unknown
@@ -73,7 +73,8 @@ that stays nearby all afternoon produces one encounter per half hour, and record
 where either user blocked the other.
 
 Sightings that can't be resolved yet (offline, or a token that hasn't reached Firestore) are stored
-in the `pending_sighting` table, at most 64 per user. They survive the app being closed and are
+in the `pending_sighting` table (in `spotconnect_spots.db`, which cloud backup and device transfer
+exclude), at most 64 per user. They survive the app being closed and are
 retried once discovery is running again. A day is the limit because tokens are valid for a day, so
 an older one can't resolve any more.
 

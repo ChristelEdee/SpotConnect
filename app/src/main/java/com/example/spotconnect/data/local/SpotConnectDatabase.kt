@@ -1,9 +1,12 @@
 package com.example.spotconnect.data.local
 
+import android.database.sqlite.SQLiteDatabase
+import android.util.Log
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import java.io.File
 
 // https://developer.android.com/training/data-storage/room
 
@@ -16,11 +19,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BluetoothToken::class,
         Block::class,
         PendingWrite::class,
-        PendingSighting::class,
         CachedSharedDailyActivity::class,
         DismissedNotification::class,
     ],
-    version = 7,
+    version = 10,
     // Schema JSON export is off until a schema directory is configured in the Gradle build.
     exportSchema = false,
 )
@@ -39,13 +41,68 @@ abstract class SpotConnectDatabase : RoomDatabase() {
 
     abstract fun pendingWriteDao(): PendingWriteDao
 
-    abstract fun pendingSightingDao(): PendingSightingDao
-
     abstract fun sharedDailyActivityDao(): SharedDailyActivityDao
 
     abstract fun dismissedNotificationDao(): DismissedNotificationDao
 
     companion object {
+        /**
+         * Version 10 takes the location out of this database: `met_spot` and `pending_sighting` move
+         * to [SpotLocationDatabase], whose file no backup includes, and are then dropped here so a
+         * cloud backup or a device transfer cannot carry them off the phone. The rows are copied
+         * first; a copy that fails leaves the map empty rather than an app that will not open.
+         *
+         * It also creates `dismissed_notification` when it is missing: that table was added to
+         * version 6 without a version bump, so a phone that had already reached 6 (or one of this
+         * branch's 8 or 9 builds) never received it, and version 10's schema requires it. Every
+         * older version passes through this migration, so this is the one place that covers them
+         * all.
+         */
+        fun migration9To10(spotsDatabase: File): Migration =
+            object : Migration(9, 10) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    moveSpots(db, spotsDatabase)
+                    db.execSQL("DROP TABLE IF EXISTS `met_spot`")
+                    db.execSQL("DROP TABLE IF EXISTS `pending_sighting`")
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `dismissed_notification` (" +
+                            "`ownerId` TEXT NOT NULL, `itemId` TEXT NOT NULL, " +
+                            "`dismissedAt` INTEGER NOT NULL, PRIMARY KEY(`ownerId`, `itemId`))",
+                    )
+                }
+            }
+
+        /**
+         * Version 8 added where the user met somebody. It stays local only: no queued write, no cloud
+         * document, and no existing table is changed. Version 9 adds the other user to that spot, so a
+         * block also hides their meeting place, and keeps the fix with a pending sighting, so one
+         * resolved later still pins where it was heard.
+         */
+        val MIGRATION_8_9 =
+            object : Migration(8, 9) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "ALTER TABLE `met_spot` ADD COLUMN `otherUserId` TEXT NOT NULL DEFAULT ''",
+                    )
+                    db.execSQL("ALTER TABLE `pending_sighting` ADD COLUMN `latitude` REAL")
+                    db.execSQL("ALTER TABLE `pending_sighting` ADD COLUMN `longitude` REAL")
+                }
+            }
+
+        /** Version 8: the local-only table behind the Home map. */
+        val MIGRATION_7_8 =
+            object : Migration(7, 8) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `met_spot` (" +
+                            "`encounterId` TEXT NOT NULL, `ownerId` TEXT NOT NULL, " +
+                            "`latitude` REAL NOT NULL, `longitude` REAL NOT NULL, " +
+                            "`time` INTEGER NOT NULL, PRIMARY KEY(`encounterId`))",
+                    )
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_met_spot_ownerId` ON `met_spot` (`ownerId`)")
+                }
+            }
+
         /** Adds a viewer-scoped cache without altering private activity or queued writes. */
         val MIGRATION_6_7 =
             object : Migration(6, 7) {
@@ -181,5 +238,90 @@ abstract class SpotConnectDatabase : RoomDatabase() {
                     )
                 }
             }
+
+        private const val TAG = "SpotConnectDatabase"
+
+        /**
+         * Room adopts an existing database file by validating it against the schema rather than
+         * creating it, so the copy has to arrive already shaped exactly like [SpotLocationDatabase]
+         * version 1. `SpotDatabaseMigrationTest` opens the result through Room, which fails if these
+         * statements drift from the entities.
+         */
+        private const val CREATE_MET_SPOT =
+            "CREATE TABLE IF NOT EXISTS `met_spot` (`encounterId` TEXT NOT NULL, " +
+                "`ownerId` TEXT NOT NULL, `otherUserId` TEXT NOT NULL DEFAULT '', `latitude` REAL NOT NULL, " +
+                "`longitude` REAL NOT NULL, `time` INTEGER NOT NULL, PRIMARY KEY(`encounterId`))"
+
+        private const val CREATE_MET_SPOT_OWNER_INDEX =
+            "CREATE INDEX IF NOT EXISTS `index_met_spot_ownerId` ON `met_spot` (`ownerId`)"
+
+        private const val CREATE_PENDING_SIGHTING =
+            "CREATE TABLE IF NOT EXISTS `pending_sighting` (`ownerId` TEXT NOT NULL, " +
+                "`token` TEXT NOT NULL, `seenAt` INTEGER NOT NULL, `latitude` REAL, `longitude` REAL, " +
+                "PRIMARY KEY(`ownerId`, `token`))"
+
+        /**
+         * Copy both tables into [spotsDatabase] without touching this database's transaction: SQLite
+         * refuses `ATTACH` inside one, so the destination is written through its own connection.
+         * Anything that goes wrong deletes the half-written file: losing pins is better than an app
+         * that opens a database Room cannot validate.
+         */
+        private fun moveSpots(
+            source: SupportSQLiteDatabase,
+            spotsDatabase: File,
+        ) {
+            try {
+                spotsDatabase.parentFile?.mkdirs()
+                SQLiteDatabase.openOrCreateDatabase(spotsDatabase, null).use { spots ->
+                    spots.execSQL(CREATE_MET_SPOT)
+                    spots.execSQL(CREATE_MET_SPOT_OWNER_INDEX)
+                    spots.execSQL(CREATE_PENDING_SIGHTING)
+                    // Must match SpotLocationDatabase's @Database version.
+                    spots.version = 1
+
+                    source
+                        .query(
+                            "SELECT encounterId, ownerId, otherUserId, latitude, longitude, time FROM met_spot",
+                        ).use { cursor ->
+                            while (cursor.moveToNext()) {
+                                spots.execSQL(
+                                    "INSERT OR REPLACE INTO `met_spot` (`encounterId`, `ownerId`, " +
+                                        "`otherUserId`, `latitude`, `longitude`, `time`) " +
+                                        "VALUES (?, ?, ?, ?, ?, ?)",
+                                    arrayOf<Any?>(
+                                        cursor.getString(0),
+                                        cursor.getString(1),
+                                        cursor.getString(2),
+                                        cursor.getDouble(3),
+                                        cursor.getDouble(4),
+                                        cursor.getLong(5),
+                                    ),
+                                )
+                            }
+                        }
+
+                    source
+                        .query("SELECT ownerId, token, seenAt, latitude, longitude FROM pending_sighting")
+                        .use { cursor ->
+                            while (cursor.moveToNext()) {
+                                spots.execSQL(
+                                    "INSERT OR REPLACE INTO `pending_sighting` (`ownerId`, `token`, " +
+                                        "`seenAt`, `latitude`, `longitude`) VALUES (?, ?, ?, ?, ?)",
+                                    arrayOf<Any?>(
+                                        cursor.getString(0),
+                                        cursor.getString(1),
+                                        cursor.getLong(2),
+                                        if (cursor.isNull(3)) null else cursor.getDouble(3),
+                                        if (cursor.isNull(4)) null else cursor.getDouble(4),
+                                    ),
+                                )
+                            }
+                        }
+                }
+            } catch (error: Exception) {
+                Log.w(TAG, "could not move the spots to $spotsDatabase; they are dropped", error)
+                spotsDatabase.delete()
+            }
+        }
     }
 }

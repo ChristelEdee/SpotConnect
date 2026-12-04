@@ -1,5 +1,7 @@
 package com.example.spotconnect.ui.home
 
+import com.example.spotconnect.data.local.MetSpot
+
 /**
  * The numbers shown on the Home screen.
  *
@@ -12,6 +14,8 @@ data class HomeSummary(
     val spotsCrossedRecently: Int,
     val displayName: String? = null,
     val weeklySteps: List<Int> = emptyList(),
+    /** Where the user met somebody, newest first. Local only; the map's pins come from here. */
+    val metSpots: List<MetSpot> = emptyList(),
 )
 
 /** Sample summary matching the Home mock-up, used only by previews. */
