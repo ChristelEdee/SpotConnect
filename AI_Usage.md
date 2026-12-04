@@ -18,6 +18,10 @@ AI was used in the following **_specific situations_**:
 - Connecting Profile and Edit profile to Room and Firestore (Christel - I already had the screen designs ready to go. Once the database was implemented, AI was used to connect everything together.)
 - Integrating real History data and friendship requests (Christel -  AI was used mostly for implementing incoming and outgoing friend requests. Manual testing + a couple manual changes were needed )
 - Implementing friends’ activity sharing (Christel - AI helped implementing shared daily step summaries, offline caching, standings and daily updates, along with Firebase security rules restricting access to accepted, unblocked friends.)
+- Refactoring social screen (Makan - I followed the team's stateful/stateless/ViewModel pattern and the Social mock-up from our design document. AI was used to write the sample data and the previews; I reviewed it and tested it in the app before opening each pull request.)
+- Recording encounters offline and skipping blocked users (Makan - The rules came from our design document: the 30-minute cooldown, no exact location and blocked users never recorded. AI was used to write the database migration and the unit tests.)
+- Telling incoming and sent friend requests apart (Makan - Based on beta tester feedback. AI was used to redesign the Requests tab, fix a cut-off avatar letter at large font sizes, and write the tests, checked with screenshots at normal and large text.)
+- Commit messages and pull request descriptions for the changes above (Makan - AI drafted them; I read them and made the commits and pull requests myself.)
 
 ## Appendix
 
