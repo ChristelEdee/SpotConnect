@@ -1,3 +1,5 @@
 <resources>
     <string name="about_us_title">About us</string>
+    <string name="about_us_body">SpotConnect is made by a team of 4 students, looking to find a better way to connect people!</string>
+    <string name="about_us_body_more">Stop using your phone to connect with others through a digital app. SpotConnect uses Bluetooth to connect you to other users locally and in real-life, promoting physical activity and real-world interactions over attention-seeking social media apps, all without invading your privacy or uploading your location off your device!</string>
 </resources>
