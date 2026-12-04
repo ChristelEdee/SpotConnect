@@ -23,7 +23,15 @@ class HomeScreenTest {
     ) {
         rule.setContent {
             SpotConnectTheme {
-                Surface { HomeScreen(summary = summary, stepCount = stepCount, onStepCountActionClick = onAction) }
+                Surface {
+                    HomeScreen(
+                        summary = summary,
+                        stepCount = stepCount,
+                        onStepCountActionClick = onAction,
+                        // The map is drawn, but a UI test must not call OpenStreetMap's servers.
+                        downloadMapTiles = false,
+                    )
+                }
             }
         }
     }

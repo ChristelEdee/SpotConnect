@@ -3,6 +3,7 @@ package com.example.spotconnect.ui.home
 import androidx.lifecycle.ViewModelStore
 import com.example.spotconnect.data.local.DailyActivity
 import com.example.spotconnect.data.local.HomeDataSource
+import com.example.spotconnect.data.local.MetSpot
 import com.example.spotconnect.data.local.User
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.ui.viewmodels.HomeViewModel
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -266,6 +268,8 @@ class HomeViewModelTest {
         fun count(id: String) = counts.getOrPut(id) { MutableStateFlow(0) }
 
         fun activity(id: String) = activities.getOrPut(id) { MutableStateFlow(emptyList()) }
+
+        override fun watchSpots(userId: String): Flow<List<MetSpot>> = flowOf(emptyList())
 
         override fun watchProfile(userId: String): Flow<User?> =
             flow {

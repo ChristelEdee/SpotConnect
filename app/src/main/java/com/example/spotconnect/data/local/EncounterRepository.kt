@@ -9,6 +9,9 @@ class EncounterRepository(
     private val encounterDao: EncounterDao,
     private val syncQueue: SyncQueue,
     private val blockDao: BlockDao,
+    // The spot recorded for an encounter, removed with it. Defaulted so a test that does not care
+    // about the map needs no stub.
+    private val deleteSpot: suspend (encounterId: String, ownerId: String) -> Unit = { _, _ -> },
 ) {
     private val cooldownMilliseconds = 30.minutes.inWholeMilliseconds
 
@@ -94,6 +97,8 @@ class EncounterRepository(
     ) {
         encounterDao.deleteEncounter(encounterId, ownerId)
         syncQueue.queueDelete(SyncCollection.ENCOUNTERS, ownerId, encounterId)
+        // The pin goes with the encounter: a removed meeting should not stay on the map.
+        deleteSpot(encounterId, ownerId)
     }
 
     // Delete every encounter with a person.
@@ -105,6 +110,9 @@ class EncounterRepository(
     ) {
         val removed = encounterDao.getEncountersWith(ownerId, otherUserId)
         encounterDao.deleteAllEncountersWith(ownerId, otherUserId)
-        removed.forEach { syncQueue.queueDelete(SyncCollection.ENCOUNTERS, ownerId, it.encounterId) }
+        removed.forEach {
+            syncQueue.queueDelete(SyncCollection.ENCOUNTERS, ownerId, it.encounterId)
+            deleteSpot(it.encounterId, ownerId)
+        }
     }
 }

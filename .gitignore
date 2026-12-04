@@ -29,3 +29,9 @@ keystore.jks
 
 # Build output from the release variant
 /app/release/
+
+# Packaged app artifacts, wherever a build leaves them
+*.apk
+*.aab
+# Local agent instructions, not part of the project
+AGENTS.md

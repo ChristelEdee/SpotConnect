@@ -8,6 +8,7 @@ import com.example.spotconnect.data.local.CacheMirror
 import com.example.spotconnect.data.local.DailyActivityRepository
 import com.example.spotconnect.data.local.EncounterRepository
 import com.example.spotconnect.data.local.FriendshipRepository
+import com.example.spotconnect.data.local.MetSpotRepository
 import com.example.spotconnect.data.local.NotificationRepository
 import com.example.spotconnect.data.local.SharedDailyActivityRepository
 import com.example.spotconnect.data.local.UserRepository
@@ -15,6 +16,7 @@ import com.example.spotconnect.data.remote.ReportRemoteSource
 import com.example.spotconnect.data.remote.UserRemoteSource
 import com.example.spotconnect.data.session.SessionProvider
 import com.example.spotconnect.data.sync.DataSyncer
+import com.example.spotconnect.location.SpotLocator
 
 /**
  * The app-wide objects a screen may ask for.
@@ -41,6 +43,18 @@ interface AppServices {
 
     /** The meetings in the user's History. */
     val encounters: EncounterRepository
+
+    /**
+     * Where the user met somebody. Kept on this phone only: it has no remote source, never joins the
+     * sync queue, and is what the Home map draws its pins from.
+     */
+    val metSpots: MetSpotRepository
+
+    /**
+     * The phone's own fix. It pins a meeting when an encounter is saved, and centres the Home map on
+     * the user; nothing it returns is ever uploaded.
+     */
+    val spotLocator: SpotLocator
 
     /** The daily steps, active minutes, and people met. */
     val dailyActivity: DailyActivityRepository

@@ -1,13 +1,29 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Auto Backup for Android 11 and older, which a device transfer also uses.
+
+   The only location this app stores - where the user met somebody, and the fix taken with a
+   sighting that still has to resolve - lives in its own database, `spotconnect_spots.db`. Excluding
+   that file keeps it out of every cloud backup and off a transfer to another phone. Its -wal, -shm
+   and -journal sidecars are excluded with it, because each of those is a file too.
+
+   The osmdroid tile cache is location too: which tiles were fetched says which part of the map was
+   looked at, so it is excluded from backups as well.
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude
+        domain="database"
+        path="spotconnect_spots.db" />
+    <exclude
+        domain="database"
+        path="spotconnect_spots.db-journal" />
+    <exclude
+        domain="database"
+        path="spotconnect_spots.db-wal" />
+    <exclude
+        domain="database"
+        path="spotconnect_spots.db-shm" />
+    <exclude
+        domain="file"
+        path="osmdroid" />
 </full-backup-content>

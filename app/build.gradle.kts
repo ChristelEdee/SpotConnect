@@ -37,6 +37,9 @@ android {
     }
     buildFeatures {
         compose = true
+        // BuildConfig.VERSION_NAME names the app in the map tile User-Agent, which the tile policy
+        // requires to identify the client.
+        buildConfig = true
     }
 }
 
@@ -61,6 +64,8 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.androidx.room.testing)
     implementation(libs.androidx.navigation.compose)
+    // The Home map, drawn from OpenStreetMap tiles so no map key or Play Services is needed.
+    implementation(libs.osmdroid.android)
     // Pulled in transitively for the ActivityResult permission APIs, which need 1.3.0 or newer.
     implementation(libs.androidx.fragment)
     testImplementation(libs.junit)

@@ -16,10 +16,12 @@ import com.example.spotconnect.data.local.CacheMirror
 import com.example.spotconnect.data.local.DailyActivityRepository
 import com.example.spotconnect.data.local.EncounterRepository
 import com.example.spotconnect.data.local.FriendshipRepository
+import com.example.spotconnect.data.local.MetSpotRepository
 import com.example.spotconnect.data.local.NotificationRepository
 import com.example.spotconnect.data.local.PendingWriteDao
 import com.example.spotconnect.data.local.SharedDailyActivityRepository
 import com.example.spotconnect.data.local.SpotConnectDatabase
+import com.example.spotconnect.data.local.SpotLocationDatabase
 import com.example.spotconnect.data.local.UserRepository
 import com.example.spotconnect.data.remote.BlockRemoteSource
 import com.example.spotconnect.data.remote.BluetoothTokenRemoteSource
@@ -35,15 +37,34 @@ import com.example.spotconnect.data.sync.DataSyncer
 import com.example.spotconnect.data.sync.SharedActivitySyncer
 import com.example.spotconnect.data.sync.SyncQueue
 import com.example.spotconnect.data.sync.WriteQueue
+import com.example.spotconnect.location.AndroidSpotLocator
+import com.example.spotconnect.location.MapTiles
+import com.example.spotconnect.location.SpotLocator
 import com.example.spotconnect.provider.AppServices
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class SpotConnectApp :
     Application(),
     AppServices {
+    override fun onCreate() {
+        super.onCreate()
+        // osmdroid's User-Agent and tile cache are process-wide: settle them once, before any map.
+        MapTiles.configure(this)
+        // Spots expire after a day. A new spot trims the table when it is written; this covers a
+        // phone that is not meeting anybody, which would otherwise keep its last meeting place.
+        appScope.launch {
+            runCatching { metSpots.prune() }
+                .onFailure { error -> Log.w(TAG, "could not prune old spots", error) }
+        }
+    }
+
     val db: SpotConnectDatabase by lazy {
         Room
             .databaseBuilder<SpotConnectDatabase>(this, "spotconnect.db")
@@ -54,7 +75,24 @@ class SpotConnectApp :
                 SpotConnectDatabase.MIGRATION_4_5,
                 SpotConnectDatabase.MIGRATION_5_6,
                 SpotConnectDatabase.MIGRATION_6_7,
+                SpotConnectDatabase.MIGRATION_7_8,
+                SpotConnectDatabase.MIGRATION_8_9,
+                // The spots move to their own file, which no backup includes.
+                SpotConnectDatabase.migration9To10(
+                    getDatabasePath(SpotLocationDatabase.NAME),
+                ),
             ).build()
+    }
+
+    /**
+     * Where the user met people, and the fixes of sightings still waiting to resolve.
+     *
+     * Kept in its own database because Auto Backup and device transfer exclude that file (see
+     * `res/xml/backup_rules.xml` and `res/xml/data_extraction_rules.xml`), so location never leaves
+     * the phone through a backup.
+     */
+    val spotsDb: SpotLocationDatabase by lazy {
+        Room.databaseBuilder<SpotLocationDatabase>(this, SpotLocationDatabase.NAME).build()
     }
 
     // Who is signed in, shared by everything that needs a user id.
@@ -110,7 +148,24 @@ class SpotConnectApp :
         UserRepository(db.userDao(), syncQueue, remoteUsers, remoteUsernameClaims, db)
     }
 
-    override val encounters: EncounterRepository by lazy { EncounterRepository(db.encounterDao(), syncQueue, db.blockDao()) }
+    override val encounters: EncounterRepository by lazy {
+        EncounterRepository(
+            encounterDao = db.encounterDao(),
+            syncQueue = syncQueue,
+            blockDao = db.blockDao(),
+            // A spot is only ever a local row, so it goes when its encounter goes.
+            deleteSpot = { encounterId, ownerId -> metSpots.deleteForEncounter(encounterId, ownerId) },
+        )
+    }
+
+    // Where the user met somebody, kept in Room on this phone and never queued for Firestore.
+    override val metSpots: MetSpotRepository by lazy { MetSpotRepository(spotsDb.metSpotDao()) }
+
+    override val spotLocator: SpotLocator by lazy { AndroidSpotLocator(this) }
+
+    // Finishing an encounter must not wait on the radio, so the fix and the write happen here rather
+    // than in the Bluetooth callback.
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val dailyActivity: DailyActivityRepository by lazy { DailyActivityRepository(db.dailyActivityDao()) }
 
@@ -175,13 +230,28 @@ class SpotConnectApp :
             rotateToken = { userId -> tokens.rotateToken(userId) },
             deleteTokens = { userId -> tokens.deleteTokensForUser(userId) },
             resolveToken = { token -> remoteTokens.userIdForToken(token) },
-            saveEncounter = { encounter ->
-                encounters.saveEncounter(encounter).also { saved ->
-                    if (saved) encounterAlerts.onEncounterSaved(encounter)
+            saveEncounter = { encounter, spottedAt ->
+                val saved =
+                    encounters.saveEncounter(encounter).also { result ->
+                        if (result) encounterAlerts.onEncounterSaved(encounter)
+                    }
+                // Only a saved encounter gets a fix, so the cooldown keeps this to one per person per
+                // half hour, and a blocked pair never produces a pin. A missing permission or no fix
+                // simply means no spot, never a guessed one.
+                if (saved) {
+                    appScope.launch {
+                        val fix = spottedAt ?: spotLocator.currentLocation()
+                        runCatching { metSpots.recordSpot(encounter, fix) }
+                            .onFailure { error -> Log.w(TAG, "could not record the spot for an encounter", error) }
+                    }
                 }
+                saved
             },
             // Sightings that could not be resolved yet are kept in Room, so going offline loses none.
-            pendingSightings = db.pendingSightingDao(),
+            // The fix is taken while the phone is still where the token was heard, and travels with
+            // a sighting that has to be retried later.
+            locate = { spotLocator.currentLocation() },
+            pendingSightings = spotsDb.pendingSightingDao(),
             permissionsGranted = { BlePermissions.missingForDiscovery(this).isEmpty() },
             // The profile switch decides whether this phone is discoverable at all.
             watchVisible = { userId -> users.watchProfile(userId).map { profile -> profile?.visible ?: true } },

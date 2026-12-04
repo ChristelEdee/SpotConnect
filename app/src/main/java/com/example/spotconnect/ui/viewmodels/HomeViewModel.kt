@@ -46,13 +46,16 @@ class HomeViewModel(
                         source
                             .watchDailyActivityBetween(userId, days.first(), days.last())
                             .onStart { emit(emptyList()) },
-                    ) { profile, count, activity ->
+                        // Local only: these never came from the cloud and are never sent to it.
+                        source.watchSpots(userId).onStart { emit(emptyList()) },
+                    ) { profile, count, activity, spots ->
                         val stepsByDate = activity.associate { it.date to it.steps }
                         HomeSummary(
                             stepGoal = profile?.dailyStepGoal ?: User.DEFAULT_DAILY_STEP_GOAL,
                             spotsCrossedRecently = count,
                             displayName = profile?.displayName?.takeIf { it.isNotBlank() },
                             weeklySteps = days.map { stepsByDate[it] ?: 0 },
+                            metSpots = spots,
                         )
                     }.onStart { emit(emptySummary) }
                 }
